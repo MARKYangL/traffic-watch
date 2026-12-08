@@ -61,7 +61,7 @@ Caltrans HLS 流 ──► Lens 线上页面 traffic.html?src=live&cam=<id>
 GitHub Actions 每小时 ─┘  Playwright + Chrome，逐个摄像头分析约 5 分钟
         │                 读 window.__traffic
         ▼
-traffic-watch/data/*.json ──提交──► push 触发 Pages 部署 ──► 看板（静态）
+data 分支 data/*.json ──提交──► 同一工作流部署 Pages ──► 看板（静态）
 ```
 
 职责划分：
@@ -116,6 +116,7 @@ traffic-watch/data/*.json ──提交──► push 触发 Pages 部署 ──�
 - 采样时间按 UTC 记录；看板按摄像头当地时间（America/Los_Angeles）展示。
 
 ### 7.3 数据格式
+- 以下路径都在 `data` 分支上。
 - `data/days/YYYY-MM-DD.json`：当天所有记录的数组。每条：
   ```json
   {
@@ -138,8 +139,12 @@ traffic-watch/data/*.json ──提交──► push 触发 Pages 部署 ──�
 ### 7.4 定时工作流 `.github/workflows/collect.yml`
 - `schedule` 每小时一次（错开整点，如第 17 分），同时支持 `workflow_dispatch`。
 - `concurrency` 保证同一时间只跑一个，`timeout-minutes` 设上限。
-- 跑完后用仓库主人身份提交 `data/`（message 如 `data: 2026-12-08 22:17Z`），然后 push。
-- 用 `GITHUB_TOKEN` 推送不会触发其他工作流。所以 Pages 部署直接在 collect 工作流里完成，代码变更时则由 deploy 工作流部署。
+- 数据放在独立的 `data` 分支（不能叫 `gh-pages`）。main 上只有代码，data 分支上只有 `data/` 目录（orphan 分支）。
+- 采集完成后，以仓库主人身份提交到 `data` 分支（message 如 `data: 2026-12-08 22:17Z`），然后 push。这样做的好处：
+  - GitHub 只统计默认分支和 `gh-pages` 上的提交，所以这些提交不会计入作者主页的贡献图；
+  - 也不会触发 main 上的 CI。
+- push 冲突（例如手动触发和定时任务撞在一起）时，先 rebase 再重试；`concurrency` 也能避免大部分冲突。
+- Pages 部署：构建时检出 main 的代码，再检出 `data` 分支的 `data/`，一起打包。用 `GITHUB_TOKEN` 推送不会触发其他工作流，所以 collect 工作流在提交数据后直接部署；main 上的代码有变更时，由 deploy 工作流部署（同样会带上 `data` 分支的数据）。
 - 采集结果全部是 skipped 时也要提交，诚实记录。
 - GitHub 会停用 60 天无活动仓库的定时任务，每小时的数据提交本身就算活动。
 
@@ -181,6 +186,8 @@ traffic-watch/data/*.json ──提交──► push 触发 Pages 部署 ──�
 - 改造 hop 仓库，并改名为 traffic-watch。
 - 不读真实车辆车牌，没有任何公开写入接口，不存视频。
 - 提交作者为仓库主人，不出现 AI 署名。
+- 数据提交放在独立的 `data` 分支，不计入贡献图。
+- 超速 = 超过限速 10 mph。
 
 ## 11. 留给实现者
 
