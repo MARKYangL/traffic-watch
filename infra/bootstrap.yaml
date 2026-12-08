@@ -26,6 +26,7 @@ Resources:
   StateBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       BucketName: !Sub "${Prefix}-tfstate-${AWS::AccountId}-${AWS::Region}"
       VersioningConfiguration: { Status: Enabled }
@@ -103,7 +104,7 @@ Resources:
                 Resource: "*"
               - Sid: Api # HTTP API ids are random, so API Gateway cannot be scoped by name
                 Effect: Allow
-                Action: [apigateway:GET, apigateway:POST, apigateway:PUT, apigateway:PATCH, apigateway:DELETE, apigateway:TagResource, apigateway:UntagResource]
+                Action: [apigateway:GET, apigateway:POST, apigateway:PUT, apigateway:PATCH, apigateway:DELETE]
                 Resource: !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/*"
               - Sid: Logs
                 Effect: Allow
