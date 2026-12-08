@@ -160,7 +160,7 @@ resource "aws_cloudwatch_dashboard" "main" {
         ]
       } }),
       merge(local.widget, { x = 0, y = 6, properties = {
-        title = "Lambda errors", region = var.region, stat = "Sum", period = 60, view = "timeSeries"
+        title   = "Lambda errors", region = var.region, stat = "Sum", period = 60, view = "timeSeries"
         metrics = [for k, n in local.fn_names : ["AWS/Lambda", "Errors", "FunctionName", n, { label = k }]]
       } }),
       merge(local.widget, { x = 12, y = 6, properties = {
