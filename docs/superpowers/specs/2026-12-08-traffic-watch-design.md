@@ -109,7 +109,7 @@ data 分支 data/*.json ──提交──► 同一工作流部署 Pages ──
 ### 7.2 采集脚本 `collector/`
 - 读取 Lens 线上的 `cameras.json`，逐个摄像头执行：
   1. 先探测流是否可用（HTTP 200 且能拿到分片），不可用就记 `skipped: 'stream'`。
-  2. 用 Chrome 打开 `https://markyangl.github.io/lens/traffic.html?src=live&cam=<id>`。
+  2. 先在 runner 上录约 5 分钟直播流，并转封装为 mp4（不转码）。然后用 Chrome 打开 `https://markyangl.github.io/lens/traffic.html?src=live&cam=<id>&video=<本地地址>`。这样做的原因是 runner 没有 GPU，软件渲染跟不上实时；改成播放本地文件后，可以沿用 video 模式的自适应播放速度。分析完立即删除 mp4，不存档。
   3. 等背景收敛（预热，不计入统计）。
   4. 采集约 5 分钟媒体时长后读取 `window.__traffic`；期间只要报过 `moved`，就记 `skipped: 'moved'`。
 - 各摄像头之间相互隔离：单个失败（超时、页面错误）只记录到该摄像头。
