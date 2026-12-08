@@ -1,0 +1,12 @@
+{
+  "name": "hop",
+  "private": true,
+  "description": "Serverless URL shortener with click analytics on AWS (Lambda, API Gateway, DynamoDB, SQS), deployed with Terraform and GitHub Actions.",
+  "license": "MIT",
+  "workspaces": ["backend", "web"],
+  "scripts": {
+    "test": "npm run test -w backend && npm run test -w web",
+    "build": "npm run build -w backend && npm run build -w web",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w web"
+  }
+}
