@@ -23,7 +23,7 @@ a { color: inherit; }
 .top { display: flex; align-items: center; gap: 22px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; font-size: 22px; text-decoration: none; letter-spacing: -.02em; }
 .nav { display: flex; gap: 18px; flex: 1; }
-.nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+.nav a { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
 .nav a.on, .nav a:hover { color: var(--fg); }
 .top-right { display: flex; align-items: center; gap: 14px; }
 .by { color: var(--muted); text-decoration: none; font-size: 14px; }
@@ -113,7 +113,9 @@ th { color: var(--muted); font-weight: 400; position: sticky; top: 0; background
 .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 980px; margin: 50px auto 0; padding: 22px 24px 30px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
 
 @media (max-width: 720px) {
-  .top { padding: 14px 16px; gap: 12px; flex-wrap: wrap; }
+  .top { padding: 14px 16px; gap: 10px 14px; flex-wrap: wrap; }
+  .brand { font-size: 19px; }
+  .nav { order: 3; flex: 1 1 100%; }
   .by { display: none; }
   .wrap { padding: 20px 14px 10px; }
 }
