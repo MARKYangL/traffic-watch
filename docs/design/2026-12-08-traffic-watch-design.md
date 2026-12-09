@@ -37,7 +37,7 @@ traffic-watch 把 Lens 接到 **Caltrans 公开直播摄像头** 上，定时采
 ## 3. 约束
 
 - 成本为零：GitHub Actions（公开仓库免费）+ GitHub Pages。
-- 提交作者统一用仓库主人身份：MARKYangL <90874019+MARKYangL@users.noreply.github.com>。不出现任何 AI 署名或 trailer。
+- 提交作者统一用仓库主人身份：MARKYangL <90874019+MARKYangL@users.noreply.github.com>。不加任何 trailer。
 - 只存聚合数字，不存视频、截图、车牌。
 - 数据来源：Caltrans CWWP2（https://cwwp2.dot.ca.gov）。官方定位是供第三方集成，免费使用，内容一般属于公共领域。看板与 README 注明来源，并链接 Caltrans Conditions of Use。
 - Caltrans 流是 H.264 HLS。headless Chromium 不支持 H.264，Actions 里要用 Playwright 的 `channel: 'chrome'`（runner 上有 Google Chrome）。Chrome 是否原生支持 HLS 需要实测，不支持就在 Lens 里 vendor hls.js。
@@ -185,7 +185,7 @@ data 分支 data/*.json ──提交──► 同一工作流部署 Pages ──
 - 方案 A：全部放在 GitHub，不用 AWS。
 - 改造 hop 仓库，并改名为 traffic-watch。
 - 不读真实车辆车牌，没有任何公开写入接口，不存视频。
-- 提交作者为仓库主人，不出现 AI 署名。
+- 提交作者为仓库主人。
 - 数据提交放在独立的 `data` 分支，不计入贡献图。
 - 超速 = 超过限速 10 mph。
 

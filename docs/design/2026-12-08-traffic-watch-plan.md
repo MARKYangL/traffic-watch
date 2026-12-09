@@ -1,6 +1,6 @@
 # traffic-watch Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Work task by task; steps use checkboxes (`- [ ]`) for tracking.
 
 **Goal:** Connect Lens to live Caltrans freeway cameras: an hourly GitHub Actions job measures real traffic and commits aggregates to a `data` branch, and a static dashboard on GitHub Pages shows them.
 
@@ -8,12 +8,12 @@
 
 **Tech Stack:** Lens: vanilla ES modules + WebGL2, `node --test`, Playwright. HLS for visitors: native `<video>` where `canPlayType('application/vnd.apple.mpegurl')`, else vendored hls.js (lazy-loaded). traffic-watch: npm workspaces, Node 22, vitest, Playwright (`channel: 'chrome'` in CI for H.264), ffmpeg on the runner, React 19 + Vite 8.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-traffic-watch-design.md` (hop repo). Read it before any task.
+**Spec:** `docs/design/2026-12-08-traffic-watch-design.md` (hop repo). Read it before any task.
 
 ## Global Constraints
 
 - Zero cost: GitHub Actions + GitHub Pages only. No AWS, no server, no publicly writable endpoint.
-- Every commit authored as `MARKYangL <90874019+MARKYangL@users.noreply.github.com>`. No AI signature, no `Co-Authored-By`/session trailers, no mention of AI anywhere (code, docs, commit messages).
+- Every commit authored as `MARKYangL <90874019+MARKYangL@users.noreply.github.com>`. No `Co-Authored-By` or other trailers.
 - Never store video or screenshots of real cameras. The only exception is the low-res grayscale reference thumbnail per camera (`media/cams/<id>.jpg`, ≤ 160 px wide). Never read plates on real vehicles.
 - Data source credited as Caltrans CWWP2 (https://cwwp2.dot.ca.gov), linking to https://dot.ca.gov/conditions-of-use.
 - Speeding: `thresholdMph = postedMph + 10`, written into every record.
