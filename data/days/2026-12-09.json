@@ -1,0 +1,23 @@
+[
+ {
+  "t": "2026-12-09T01:31:00.000Z",
+  "cam": "d7-301",
+  "postedMph": 65,
+  "thresholdMph": 75,
+  "status": "ok",
+  "reason": null,
+  "seconds": 180,
+  "tracks": 24,
+  "vehicles": 1,
+  "speedMph": {
+   "p10": 53.9,
+   "p50": 53.9,
+   "p90": 53.9,
+   "mean": 53.9
+  },
+  "speeding": 0,
+  "towards": 0,
+  "away": 1,
+  "flags": []
+ }
+]
