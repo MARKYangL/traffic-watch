@@ -1,12 +1,15 @@
 {
-  "name": "hop",
+  "name": "traffic-watch",
   "private": true,
-  "description": "Serverless URL shortener with click analytics on AWS (Lambda, API Gateway, DynamoDB, SQS), deployed with Terraform and GitHub Actions.",
+  "description": "Hourly traffic measurements from live Caltrans freeway cameras, analysed by Lens in a headless browser on GitHub Actions; static dashboard on GitHub Pages.",
   "license": "MIT",
-  "workspaces": ["backend", "web"],
+  "workspaces": [
+    "collector",
+    "web"
+  ],
   "scripts": {
-    "test": "npm run test -w backend && npm run test -w web",
-    "build": "npm run build -w backend && npm run build -w web",
-    "typecheck": "npm run typecheck -w backend && npm run typecheck -w web"
+    "test": "npm run test -w collector && npm run test -w web",
+    "build": "npm run build -w collector && npm run build -w web",
+    "typecheck": "npm run typecheck -w collector && npm run typecheck -w web"
   }
 }

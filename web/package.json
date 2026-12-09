@@ -1,5 +1,5 @@
 {
-  "name": "@hop/web",
+  "name": "@traffic-watch/web",
   "private": true,
   "type": "module",
   "scripts": {

@@ -9,57 +9,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Backend: runs once the AWS bootstrap is done (repository variable AWS_ROLE_ARN exists).
-  infra:
-    if: vars.AWS_ROLE_ARN != ''
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write # OIDC: exchange a GitHub token for short-lived AWS credentials
-      contents: read
-    outputs:
-      api_url: ${{ steps.out.outputs.api_url }}
-    env:
-      AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test -w backend
-      - run: npm run build -w backend
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_wrapper: false
-
-      - name: terraform apply
-        working-directory: infra
-        env:
-          TF_VAR_region: ${{ env.AWS_REGION }}
-          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
-        run: |
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          repo="${GITHUB_REPOSITORY#*/}"
-          terraform init -input=false \
-            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
-            -backend-config="region=${AWS_REGION}"
-          terraform apply -input=false -auto-approve \
-            -var "web_origin=https://${owner}.github.io" \
-            -var "dashboard_url=https://${owner}.github.io/${repo}/"
-      - id: out
-        working-directory: infra
-        run: echo "api_url=$(terraform output -raw api_url)" >> "$GITHUB_OUTPUT"
-
-  # Dashboard: always deployed. Without the backend it runs in demo mode.
   web:
-    needs: infra
-    if: always() && (needs.infra.result == 'success' || needs.infra.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -76,8 +26,6 @@ jobs:
           cache: npm
       - run: npm ci
       - name: build
-        env:
-          VITE_API_URL: ${{ needs.infra.outputs.api_url }}
         run: BASE_PATH="/${GITHUB_REPOSITORY#*/}/" npm run build -w web
       - uses: actions/upload-pages-artifact@v3
         with:

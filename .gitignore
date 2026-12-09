@@ -1,6 +1,3 @@
 node_modules/
 dist/
-.terraform/
-*.tfstate*
-.terraform.lock.hcl.bak
 .DS_Store
