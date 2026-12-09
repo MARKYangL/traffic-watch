@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export type Probe = { duration: number; frames: number; fps: number };
+export type Probe = { duration: number; frames: number; fps: number; frozen: number }; // frozen: seconds of unchanging picture
 export type Recording = { ok: boolean; seconds: number; reason?: "stream" };
 export type RecordOptions = {
   fetchImpl?: typeof fetch;
@@ -16,13 +16,25 @@ export type RecordOptions = {
   remux?: (tsFile: string, mp4File: string, seconds: number) => Promise<Probe>;
 };
 
-/** ffmpeg remux, then ffprobe: real duration, decoded frame count and nominal frame rate. */
+/** Above this share of frozen picture a recording is a stalled encoder, not a quiet road. */
+export const MAX_FROZEN = 0.2;
+
+/**
+ * ffmpeg remux, then ffprobe: real duration, decoded frame count and nominal frame rate; then
+ * freezedetect: a frozen encoder keeps writing fresh timestamps, so only the picture shows it.
+ * Sensor noise keeps even an empty road above the -60 dB threshold.
+ */
 export async function ffmpegRemux(tsFile: string, mp4File: string): Promise<Probe> {
   await run("ffmpeg", ["-loglevel", "error", "-y", "-i", tsFile, "-c", "copy", "-movflags", "+faststart", mp4File]);
   const { stdout } = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries", "stream=nb_read_frames,r_frame_rate:format=duration", "-of", "json", mp4File]);
   const j = JSON.parse(stdout);
   const [num, den] = String(j.streams[0].r_frame_rate).split("/").map(Number);
-  return { duration: Number(j.format.duration), frames: Number(j.streams[0].nb_read_frames), fps: num! / (den || 1) };
+  const fz = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", mp4File, "-vf", "freezedetect=n=-60dB:d=5", "-map", "0:v:0", "-f", "null", "-"]);
+  const frozen = [...fz.stderr.matchAll(/freeze_duration: ([\d.]+)/g)].reduce((a, m) => a + Number(m[1]), 0);
+  // a freeze still running at the end has a start but no duration line
+  const open = /freeze_start: ([\d.]+)(?![\s\S]*freeze_end)/.exec(fz.stderr);
+  const duration = Number(j.format.duration);
+  return { duration, frames: Number(j.streams[0].nb_read_frames), fps: num! / (den || 1), frozen: frozen + (open ? duration - Number(open[1]) : 0) };
 }
 
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -66,6 +78,7 @@ export async function recordStream(playlistUrl: string, seconds: number, outFile
     const p = await remux(tsFile, outFile, recorded);
     // the timeline must be whole: enough media, and frames that fill it at the nominal rate
     if (!(p.duration >= 0.8 * seconds) || Math.abs(p.frames / p.fps - p.duration) > 0.1 * p.duration) return fail;
+    if (p.frozen > MAX_FROZEN * p.duration) return fail;
     return { ok: true, seconds: p.duration };
   } catch {
     return fail;
