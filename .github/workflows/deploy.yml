@@ -1,16 +1,18 @@
 name: deploy
+# Builds the dashboard and publishes it to Pages with the collected data from the `data` branch.
+# Runs on pushes to main, by hand, and from collect.yml after every hourly collection.
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
-concurrency:
-  group: deploy
-  cancel-in-progress: false
+  workflow_call:
 
 jobs:
-  web:
+  pages:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
@@ -20,6 +22,16 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth 1 origin data
+            git worktree add --detach databranch FETCH_HEAD
+          else
+            echo "no data branch yet: publishing without data"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,8 +39,9 @@ jobs:
       - run: npm ci
       - name: build
         run: BASE_PATH="/${GITHUB_REPOSITORY#*/}/" npm run build -w web
+      - run: scripts/assemble-site.sh web/dist databranch/data site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: site
       - id: pages
         uses: actions/deploy-pages@v4

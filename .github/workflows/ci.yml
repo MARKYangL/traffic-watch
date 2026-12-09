@@ -1,6 +1,7 @@
 name: ci
 on:
   push:
+    branches-ignore: [data] # hourly data commits are not code
   pull_request:
 
 jobs:
