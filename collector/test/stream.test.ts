@@ -41,28 +41,33 @@ describe("recordStream", () => {
   test("a stream that stops growing is a stream failure", async () => {
     const r = await recordStream(url, 60, out(), { fetchImpl: fakeStream({ max: 3 }), pollMs: 1, stallMs: 50, remux: goodProbe });
     expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/stopped growing/);
   });
 
   test("identical segments (a frozen encoder) are a stream failure", async () => {
     const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream({ same: true }), pollMs: 1, stallMs: 200, remux: goodProbe });
     expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/identical/);
   });
 
   test("an offline camera is a stream failure", async () => {
     const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream({ status: 404 }), pollMs: 1, stallMs: 50, remux: goodProbe });
     expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/404/);
   });
 
   test("a broken timeline (frames do not fill the duration) is a stream failure", async () => {
     const broken = async (): Promise<Probe> => ({ duration: 10, frames: 600, fps: 15, frozen: 0 });
     const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream(), pollMs: 1, stallMs: 200, remux: broken });
     expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/timeline/);
   });
 
   test("a picture that stops changing (frozen encoder, fresh timestamps) is a stream failure", async () => {
     const frozen = async (_ts: string, _mp4: string, seconds: number): Promise<Probe> => ({ duration: seconds, frames: seconds * 15, fps: 15, frozen: 0.5 * seconds });
     const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream(), pollMs: 1, stallMs: 200, remux: frozen });
     expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/frozen/);
   });
 });
 

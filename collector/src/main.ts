@@ -47,12 +47,13 @@ const recs = await collectAll(cams, t, seconds, {
   record: async (cam) => {
     const file = join(tmp, `${cam.id}.mp4`);
     const r = await recordStream(cam.stream!, seconds + WARMUP_S, file);
+    if (!r.ok) console.log(`${cam.id}: recording failed: ${r.detail}`);
     return { ...r, file: r.ok ? file : undefined };
   },
   analyse: async (cam, file, s) => {
     const page = await browser.newPage();
     try {
-      // the software GPU analyses roughly 0.25-0.6x real time; allow for the slowest case
+      // the network on the runner's CPU analyses about real time; allow for a much slower runner
       return await analyse(page, lens, cam.id, file, s, Math.min(25 * 60_000, (s / 0.15 + 120) * 1000));
     } finally {
       await page.close();

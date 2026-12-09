@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 
 export type Probe = { duration: number; frames: number; fps: number; frozen: number }; // frozen: seconds of unchanging picture
-export type Recording = { ok: boolean; seconds: number; reason?: "stream" };
+export type Recording = { ok: boolean; seconds: number; reason?: "stream"; detail?: string }; // detail: for the log only
 export type RecordOptions = {
   fetchImpl?: typeof fetch;
   pollMs?: number;
@@ -42,27 +42,27 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function recordStream(playlistUrl: string, seconds: number, outFile: string, opts: RecordOptions = {}): Promise<Recording> {
   const { fetchImpl = fetch, pollMs = 2000, stallMs = 20000, remux = ffmpegRemux } = opts;
-  const fail: Recording = { ok: false, seconds: 0, reason: "stream" };
+  const fail = (detail: string): Recording => ({ ok: false, seconds: 0, reason: "stream", detail });
   const base = playlistUrl.slice(0, playlistUrl.lastIndexOf("/") + 1);
   const tsFile = outFile.replace(/\.mp4$/, "") + ".ts";
   try {
     const master = await fetchImpl(playlistUrl);
-    if (!master.ok) return fail;
+    if (!master.ok) return fail(`playlist HTTP ${master.status}`);
     const chunk = lines(await master.text()).find((l) => !l.startsWith("#"));
-    if (!chunk) return fail;
+    if (!chunk) return fail("playlist names no chunk list");
     writeFileSync(tsFile, "");
     const seen = new Set<string>(), hashes = new Set<string>();
     let recorded = 0, lastNew = Date.now();
     while (recorded < seconds) {
       const res = await fetchImpl(base + chunk);
-      if (!res.ok) return fail;
+      if (!res.ok) return fail(`chunk list HTTP ${res.status}`);
       let dur = 0;
       for (const l of lines(await res.text())) {
         if (l.startsWith("#EXTINF:")) dur = parseFloat(l.slice(8));
         else if (!l.startsWith("#") && !seen.has(l)) {
           seen.add(l);
           const seg = await fetchImpl(base + l);
-          if (!seg.ok) return fail;
+          if (!seg.ok) return fail(`segment HTTP ${seg.status}`);
           const bytes = new Uint8Array(await seg.arrayBuffer());
           hashes.add(createHash("sha1").update(bytes).digest("hex"));
           appendFileSync(tsFile, bytes);
@@ -71,17 +71,17 @@ export async function recordStream(playlistUrl: string, seconds: number, outFile
         }
       }
       if (recorded >= seconds) break;
-      if (Date.now() - lastNew > stallMs) return fail; // the stream stopped growing
+      if (Date.now() - lastNew > stallMs) return fail(`stopped growing after ${recorded.toFixed(0)} s`);
       await sleep(pollMs);
     }
-    if (seen.size > 1 && hashes.size === 1) return fail; // every segment identical: a frozen encoder
+    if (seen.size > 1 && hashes.size === 1) return fail("every segment identical (frozen encoder)");
     const p = await remux(tsFile, outFile, recorded);
     // the timeline must be whole: enough media, and frames that fill it at the nominal rate
-    if (!(p.duration >= 0.8 * seconds) || Math.abs(p.frames / p.fps - p.duration) > 0.1 * p.duration) return fail;
-    if (p.frozen > MAX_FROZEN * p.duration) return fail;
+    if (!(p.duration >= 0.8 * seconds) || Math.abs(p.frames / p.fps - p.duration) > 0.1 * p.duration) return fail(`broken timeline: ${p.duration.toFixed(1)} s, ${p.frames} frames at ${p.fps.toFixed(1)} fps`);
+    if (p.frozen > MAX_FROZEN * p.duration) return fail(`picture frozen for ${p.frozen.toFixed(0)} of ${p.duration.toFixed(0)} s`);
     return { ok: true, seconds: p.duration };
-  } catch {
-    return fail;
+  } catch (e) {
+    return fail(`error: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     rmSync(tsFile, { force: true });
   }
