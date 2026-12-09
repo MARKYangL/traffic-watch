@@ -52,6 +52,10 @@ describe("groupHourly", () => {
     const [h] = groupHourly([rec("2026-12-09T20:17:00Z", { vehicles: 0, speeding: 0, speedMph: null, tracks: 3, seconds: 180, flags: ["no-vehicles"] })], TZ);
     expect(h).toMatchObject({ status: "ok", p50: null, vehiclesPerHour: 60, speedingShare: null });
   });
+  test("flagged windows keep their counts and flags but give no speeds", () => {
+    const [h] = groupHourly([rec("2026-12-09T05:17:00Z", { vehicles: 1, speeding: 0, tracks: 24, speedMph: { p10: 40, p50: 40, p90: 40, mean: 40 }, flags: ["few-vehicles"] })], TZ);
+    expect(h).toMatchObject({ status: "ok", p50: null, vehicles: 1, tracks: 24, seconds: 180, flags: ["few-vehicles"] });
+  });
 });
 
 describe("heatmap", () => {
@@ -70,5 +74,9 @@ describe("heatmap", () => {
     ], TZ);
     expect(m[0]![9]).toBe(65);
     expect(m.flat().filter((v) => !Number.isNaN(v))).toHaveLength(1);
+  });
+  test("flagged windows stay out of the heatmap", () => {
+    const m = heatmap([rec("2026-12-07T17:17:00Z", { flags: ["implausible"] })], TZ);
+    expect(m.flat().every(Number.isNaN)).toBe(true);
   });
 });

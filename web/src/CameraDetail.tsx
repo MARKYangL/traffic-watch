@@ -61,7 +61,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
             <summary>{t.table}</summary>
             <div className="scroll">
               <table>
-                <thead><tr><th>{t.hour}</th><th>{t.status}</th><th>{t.p10}</th><th>{t.p50}</th><th>{t.p90}</th><th>{t.vehicles}</th><th>{t.speeding}</th><th>{t.vph}</th></tr></thead>
+                <thead><tr><th>{t.hour}</th><th>{t.status}</th><th>{t.p10}</th><th>{t.p50}</th><th>{t.p90}</th><th>{t.vehicles}</th><th>{t.speeding}</th><th>{t.seen}</th><th>{t.vph}</th><th>{t.flagsCol}</th></tr></thead>
                 <tbody>
                   {[...hours].reverse().map((h) => (
                     <tr key={h.localHour}>
@@ -70,7 +70,9 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
                       <td>{h.p10 ?? "–"}</td><td>{h.p50 ?? "–"}</td><td>{h.p90 ?? "–"}</td>
                       <td>{h.status === "ok" ? h.vehicles : "–"}</td>
                       <td>{h.speedingShare !== null ? `${Math.round(h.speedingShare * 100)}%` : "–"}</td>
+                      <td>{h.status === "ok" ? t.raw(h.tracks, h.seconds) : "–"}</td>
                       <td>{h.vehiclesPerHour ?? "–"}</td>
+                      <td>{h.flags.map((f) => t.flagNames[f] ?? f).join(", ")}</td>
                     </tr>
                   ))}
                 </tbody>

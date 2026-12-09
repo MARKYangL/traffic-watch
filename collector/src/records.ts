@@ -2,7 +2,10 @@
 
 export const MPH = 0.44704; // m/s
 export const OVER_LIMIT_MPH = 10; // speeding: more than this over the posted limit
-export const IMPLAUSIBLE_MPH = 25; // a median this far from the limit points at the calibration, or at congestion
+export const IMPLAUSIBLE_MPH = 25;
+export const MIN_MEASURED = 3; // fewer measured vehicles than this: the window's median is one or two cars
+/** Flags that keep a window's speeds out of medians (they still count as vehicles). */
+export const UNTRUSTED = ["few-vehicles", "implausible"]; // a median this far from the limit points at the calibration, or at congestion
 
 /** The part of a Lens cameras.json entry the collector needs. */
 export type Camera = { id: string; name: string; route: string; postedMph: number; stream?: string | null };
@@ -53,6 +56,7 @@ export function makeRecord(cam: Camera, t: Date, live: LiveResult | null, skip?:
       p90: round1(percentile(mph, 0.9)),
       mean: round1(mph.reduce((a, b) => a + b, 0) / mph.length),
     };
+    if (mph.length < MIN_MEASURED) flags.push("few-vehicles");
     if (Math.abs(speedMph.p50 - cam.postedMph) > IMPLAUSIBLE_MPH) flags.push("implausible");
   }
   return {
@@ -76,7 +80,7 @@ function aggregate(recs: Rec[]): Agg {
   const skipped = { stream: 0, moved: 0, error: 0 };
   for (const r of recs) if (r.status === "skipped" && r.reason) skipped[r.reason]++;
   const vehicles = okRecs.reduce((a, r) => a + r.vehicles, 0);
-  const p50s = okRecs.flatMap((r) => (r.speedMph ? [r.speedMph.p50] : [])).sort((a, b) => a - b);
+  const p50s = okRecs.flatMap((r) => (r.speedMph && !r.flags.some((f) => UNTRUSTED.includes(f)) ? [r.speedMph.p50] : [])).sort((a, b) => a - b);
   return {
     samples: recs.length, ok: okRecs.length, skipped, vehicles,
     p50Median: p50s.length ? round1(percentile(p50s, 0.5)) : null,

@@ -1,8 +1,11 @@
 // Data for the dashboard: what the hourly collector publishes under ./data/, regrouped by the
 // cameras' local time. Day files are keyed by UTC date; a local day spans two of them.
 import type { Rec, SkipReason, Summary } from "../../collector/src/records";
+import { UNTRUSTED } from "../../collector/src/records";
 
 export type { Rec, Summary, SkipReason };
+/** A window whose speeds are kept out of medians and charts (counts still stand). */
+export const trusted = (r: Rec) => !r.flags.some((f) => UNTRUSTED.includes(f));
 export const TZ = "America/Los_Angeles";
 
 const fmt = new Map<string, Intl.DateTimeFormat>();
@@ -52,6 +55,9 @@ export type Hour = {
   vehiclesPerHour: number | null; // an estimate: vehicles seen in the window, scaled to an hour
   speedingShare: number | null;
   vehicles: number;
+  tracks: number; // raw count behind vehiclesPerHour
+  seconds: number; // analysed seconds behind it
+  flags: string[];
   status: "ok" | SkipReason;
 };
 
@@ -65,7 +71,7 @@ export function groupHourly(recs: Rec[], tz = TZ): Hour[] {
   }
   return [...by].map(([localHour, rs]) => {
     const ok = rs.filter((r) => r.status === "ok");
-    const sp = ok.flatMap((r) => (r.speedMph ? [r.speedMph] : []));
+    const sp = ok.flatMap((r) => (r.speedMph && trusted(r) ? [r.speedMph] : []));
     const seconds = ok.reduce((a, r) => a + r.seconds, 0), vehicles = ok.reduce((a, r) => a + r.vehicles, 0);
     return {
       localHour,
@@ -76,6 +82,9 @@ export function groupHourly(recs: Rec[], tz = TZ): Hour[] {
       vehiclesPerHour: seconds ? Math.round((ok.reduce((a, r) => a + r.tracks, 0) * 3600) / seconds) : null,
       speedingShare: vehicles ? ok.reduce((a, r) => a + r.speeding, 0) / vehicles : null,
       vehicles,
+      tracks: ok.reduce((a, r) => a + r.tracks, 0),
+      seconds,
+      flags: [...new Set(ok.flatMap((r) => r.flags))],
       status: ok.length ? "ok" : (rs[0]!.reason ?? "error"),
     };
   });
@@ -85,7 +94,7 @@ export function groupHourly(recs: Rec[], tz = TZ): Hour[] {
 export function heatmap(recs: Rec[], tz = TZ): number[][] {
   const cells = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => [] as number[]));
   for (const r of recs) {
-    if (r.status !== "ok" || !r.speedMph) continue;
+    if (r.status !== "ok" || !r.speedMph || !trusted(r)) continue;
     const p = localParts(new Date(r.t), tz);
     cells[p.weekday]![p.hour]!.push(r.speedMph.p50);
   }

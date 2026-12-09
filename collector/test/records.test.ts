@@ -26,6 +26,11 @@ describe("makeRecord", () => {
     expect(r.flags).toContain("implausible");
   });
 
+  test("fewer than three measured vehicles is flagged few-vehicles", () => {
+    expect(makeRecord(cam, t, live([29, 30])).flags).toEqual(["few-vehicles"]);
+    expect(makeRecord(cam, t, live([29, 30, 31])).flags).toEqual([]);
+  });
+
   test("a skipped window keeps its reason and no numbers", () => {
     const r = makeRecord(cam, t, null, { reason: "moved" });
     expect(r).toMatchObject({ status: "skipped", reason: "moved", seconds: 0, tracks: 0, vehicles: 0, speedMph: null, speeding: 0, thresholdMph: 75, flags: [] });
@@ -72,5 +77,14 @@ describe("buildSummary", () => {
     expect(c.last30.samples).toBe(3);
     expect(c.last30.vehicles).toBe(5);
     expect(s.days).toEqual(["2026-11-20", "2026-12-09"]);
+  });
+
+  test("flagged windows count their vehicles but stay out of the median speed", () => {
+    const days: Record<string, Rec[]> = {
+      "2026-12-09": [ok("2026-12-09T05:17:00Z", [10]), ok("2026-12-09T18:17:00Z", [29, 29, 29])],
+    };
+    const c = buildSummary(days, [cam], "abc123", now).cams["d7-301"]!;
+    expect(c.last7.vehicles).toBe(4);
+    expect(c.last7.p50Median).toBeCloseTo(29 / 0.44704, 0);
   });
 });

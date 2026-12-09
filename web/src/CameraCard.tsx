@@ -22,7 +22,7 @@ export default function CameraCard({ id, info, c, t, fmtTime }: { id: string; in
       <dl className="tiles">
         <div><dt>{t.median7}</dt><dd>{a.p50Median ?? "–"}<small> {a.p50Median !== null ? t.mph : ""}</small></dd></div>
         <div><dt>{threshold ? t.speeding7(threshold) : "–"}</dt><dd>{a.speedingShare !== null ? `${Math.round(a.speedingShare * 100)}%` : "–"}</dd></div>
-        <div><dt>{t.vph}</dt><dd>{vph ?? "–"}</dd></div>
+        <div><dt>{t.vphLast}</dt><dd>{vph ?? "–"}{vph !== null && latest && <small> · {t.raw(latest.tracks, latest.seconds)}</small>}</dd></div>
         <div><dt>{t.avail7}</dt><dd>{a.samples ? `${a.ok}/${a.samples}` : "–"}</dd></div>
       </dl>
       <p className="actions">

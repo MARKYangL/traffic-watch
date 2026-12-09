@@ -83,7 +83,7 @@ export function TrendChart({ hours, postedMph, t, lang, span }: { hours: Hour[];
           <div><b>{hv.p50}</b> {t.mph} <span className="muted">{t.p50}</span></div>
           <div><b>{hv.p10}–{hv.p90}</b> <span className="muted">p10–p90</span></div>
           <div><b>{hv.vehicles}</b> <span className="muted">{t.vehicles}</span></div>
-          {hv.vehiclesPerHour !== null && <div><b>{hv.vehiclesPerHour}</b> <span className="muted">{t.vph}</span></div>}
+          {hv.vehiclesPerHour !== null && <div><b>{hv.vehiclesPerHour}</b> <span className="muted">{t.vph} · {t.raw(hv.tracks, hv.seconds)}</span></div>}
         </div>
       )}
     </div>
