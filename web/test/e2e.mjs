@@ -1,0 +1,74 @@
+// Browser check of the built dashboard against fixture data: node test/e2e.mjs (after npm run build
+// with BASE_PATH=/traffic-watch/). Serves dist with vite preview; data and the Lens camera list are
+// answered from test/fixtures by request routing, never copied into the build.
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { chromium } from "playwright";
+
+const FIX = new URL("./fixtures/data/", import.meta.url);
+const SHOTS = process.env.SHOTS; // directory for review screenshots (optional)
+const PORT = 4179, ROOT = `http://127.0.0.1:${PORT}/traffic-watch/`;
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore", env: { ...process.env, BASE_PATH: "/traffic-watch/" } });
+let failed = 0;
+const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
+try {
+  for (let i = 0; i < 50; i++) { try { await fetch(ROOT); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
+  const browser = await chromium.launch();
+  const open = async (path, { empty = false, broken = false } = {}) => {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
+    const errors = [];
+    page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.route("**/lens/cameras.json", (r) => r.fulfill({ json: { cameras: [{ id: "d7-301", name: "I-105 at Sepulveda Blvd", route: "I-105", direction: "West", place: "Los Angeles", postedMph: 65, stream: "https://example.invalid/x.m3u8" }] } }));
+    await page.route("**/traffic-watch/data/**", (r) => {
+      if (broken) return r.fulfill({ status: 500, body: "" });
+      const f = new URL(r.request().url().split("/traffic-watch/data/")[1], FIX);
+      if (empty || !existsSync(f)) return r.fulfill({ status: 404, body: "" });
+      return r.fulfill({ body: readFileSync(f), contentType: "application/json" });
+    });
+    await page.goto(ROOT + path);
+    return { page, errors };
+  };
+
+  let { page, errors } = await open("?lang=en");
+  await page.waitForSelector(".cam");
+  check((await page.locator(".cam").count()) === 1, "home shows one camera card");
+  check((await page.locator(".cam h2").textContent()) === "I-105 at Sepulveda Blvd", "card is named from the Lens registry");
+  check(/\d/.test(await page.locator(".tiles dd").first().textContent()), "card shows a median speed");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/home.png`, fullPage: true });
+  await page.click("text=Trends");
+  await page.waitForSelector("path.series");
+  check((await page.locator(".chart svg path.series").count()) > 0, "detail draws the speed trend");
+  check((await page.locator("rect.cell").count()) > 20, "detail draws the weekday x hour heatmap");
+  check((await page.locator(".seg-part").count()) >= 2, "detail draws the availability bar");
+  const box = await page.locator(".chart svg").first().boundingBox();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+  check(await page.locator(".tip").isVisible(), "hovering the trend shows a readout");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/detail.png`, fullPage: true });
+  await page.click("text=Last 30 days");
+  await page.waitForSelector("path.series");
+  check(true, "30-day range renders");
+  check(errors.length === 0, `no console errors (${errors.join(" | ")})`);
+  await page.close();
+
+  ({ page, errors } = await open("?lang=zh#/methods"));
+  await page.waitForSelector(".methods article");
+  check((await page.locator(".methods article").count()) === 6, "methods page in Chinese");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/methods-zh.png`, fullPage: true });
+  await page.close();
+
+  ({ page, errors } = await open("?lang=en", { empty: true }));
+  await page.waitForSelector(".notice");
+  check(/No data yet/.test(await page.locator(".notice").textContent()), "no data: empty state");
+  check(errors.length === 0, `empty state has no console errors (${errors.join(" | ")})`);
+  await page.close();
+
+  ({ page, errors } = await open("?lang=en", { broken: true }));
+  await page.waitForSelector(".notice");
+  check(/Could not load/.test(await page.locator(".notice").textContent()), "failed fetch: inline error");
+  await page.close();
+  await browser.close();
+} finally {
+  server.kill();
+}
+process.exit(failed ? 1 : 0);
