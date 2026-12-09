@@ -8,18 +8,10 @@ on:
   workflow_call:
 
 jobs:
-  pages:
+  build:
     runs-on: ubuntu-latest
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     permissions:
-      pages: write
-      id-token: write
       contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,5 +35,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  # a job of its own: deploy-pages lists the run's artifacts, and right after an upload in the
+  # same job the listing can still be empty
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - id: pages
         uses: actions/deploy-pages@v4
