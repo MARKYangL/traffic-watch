@@ -7,7 +7,7 @@ import type { LiveResult } from "./records.js";
 /** Software WebGL (runners have no GPU) and autoplay without a user gesture. */
 export const LAUNCH_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"];
 
-type Snapshot = { mediaSeconds: number; time: number; moved: { ever: boolean }; tracks: number; speeds: number[]; towards: number; away: number } | null;
+export type Snapshot = { mediaSeconds: number; time: number; moved: { ever: boolean }; tracks: number; speeds: number[]; towards: number; away: number } | null;
 
 /**
  * Opens Lens's live source for `camId` with the recording at `filePath`. The recording is served
@@ -37,7 +37,19 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
     if (s.mediaSeconds >= mediaSeconds) break;
     if (Date.now() - lastAdvance > 20_000) break; // the recording has ended (or playback stalled)
   }
+  if (last && Date.now() >= deadline && last.mediaSeconds < mediaSeconds) throw new Error(`timed out on ${camId} after ${last.mediaSeconds.toFixed(0)} s`);
+  // one more view check on the current frame: a turn in the last half minute is otherwise unseen
+  const final = last ? await page.evaluate(() => (window as any).__traffic?.checkNow?.() ?? null) : null;
+  return finishWindow(camId, last, mediaSeconds, final);
+}
+
+/** Below this share of the window analysed, playback stalled: an error, never a quiet road. */
+export const MIN_ANALYSED = 0.8;
+
+/** The record's numbers from the last snapshot, the window asked for and the final view check. */
+export function finishWindow(camId: string, last: Snapshot, mediaSeconds: number, final: { ever: boolean } | null): LiveResult | { moved: true } {
   if (!last) throw new Error(`Lens never started on ${camId}`);
-  if (Date.now() >= deadline && last.mediaSeconds < mediaSeconds) throw new Error(`timed out on ${camId} after ${last.mediaSeconds.toFixed(0)} s`);
+  if (final?.ever) return { moved: true };
+  if (last.mediaSeconds < MIN_ANALYSED * mediaSeconds) throw new Error(`playback stalled on ${camId} after ${last.mediaSeconds.toFixed(0)} of ${mediaSeconds} s`);
   return { mediaSeconds: last.mediaSeconds, tracks: last.tracks, speeds: last.speeds, towards: last.towards, away: last.away };
 }
