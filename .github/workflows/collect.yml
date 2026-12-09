@@ -1,6 +1,7 @@
 name: collect
 # Every hour: record a window of each calibrated live camera, analyse it with Lens in headless
 # Chrome, append the records to the `data` branch (never main), then republish the site.
+# Lens runs its neural network on the runner's CPU (WebAssembly), on every core: see collector/src/run.ts.
 on:
   schedule:
     - cron: "17 * * * *"
