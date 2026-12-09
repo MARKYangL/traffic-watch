@@ -20,6 +20,8 @@ For each camera and window:
 
 Each record also says whether the window was skipped, and why: the stream was offline, the camera had been turned away from its calibrated view, or the analysis failed. A turned camera is detected by aligning each frame's edges with a reference thumbnail, which works by day and by night.
 
+Each record names the detector that measured it (`detector`): `classic` is Lens's background-subtraction detector, `nn` its neural network. Records from before the field existed have none and were all made with `classic`. The collector asks for `classic` by name, because the network is too slow on the runners' software WebGL, and a faster runner must not switch methods partway through the series.
+
 ## What is not
 
 - **No video or images are stored.** The recording is deleted as soon as it has been analysed, and no plates are read.

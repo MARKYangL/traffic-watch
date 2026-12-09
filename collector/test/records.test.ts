@@ -3,7 +3,7 @@ import { makeRecord, appendRecord, dayKey, buildSummary, type Camera, type LiveR
 
 const cam: Camera = { id: "d7-301", name: "I-105 at Sepulveda Blvd", route: "I-105", postedMph: 65 };
 const t = new Date("2026-12-09T22:17:00Z");
-const live = (speeds: number[], extra: Partial<LiveResult> = {}): LiveResult => ({ mediaSeconds: 180.4, tracks: speeds.length + 2, speeds, towards: speeds.length, away: 0, ...extra });
+const live = (speeds: number[], extra: Partial<LiveResult> = {}): LiveResult => ({ mediaSeconds: 180.4, tracks: speeds.length + 2, speeds, towards: speeds.length, away: 0, detector: "classic", ...extra });
 
 describe("makeRecord", () => {
   test("percentiles, threshold and speeding from measured speeds", () => {
@@ -29,6 +29,12 @@ describe("makeRecord", () => {
   test("fewer than three measured vehicles is flagged few-vehicles", () => {
     expect(makeRecord(cam, t, live([29, 30])).flags).toEqual(["few-vehicles"]);
     expect(makeRecord(cam, t, live([29, 30, 31])).flags).toEqual([]);
+  });
+
+  test("a record says which detector measured it; a skipped window has none", () => {
+    expect(makeRecord(cam, t, live([29, 30, 31])).detector).toBe("classic");
+    expect(makeRecord(cam, t, live([29, 30, 31], { detector: "nn" })).detector).toBe("nn");
+    expect(makeRecord(cam, t, null, { reason: "moved" }).detector).toBeNull();
   });
 
   test("a skipped window keeps its reason and no numbers", () => {

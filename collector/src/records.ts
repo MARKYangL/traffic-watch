@@ -11,7 +11,11 @@ export const UNTRUSTED = ["few-vehicles", "implausible"]; // a median this far f
 export type Camera = { id: string; name: string; route: string; postedMph: number; stream?: string | null };
 
 /** What the collector reads from the Lens page after a window (speeds in m/s). */
-export type LiveResult = { mediaSeconds: number; tracks: number; speeds: number[]; towards: number; away: number };
+export type LiveResult = { mediaSeconds: number; tracks: number; speeds: number[]; towards: number; away: number; detector: Detector };
+
+/** How Lens found the vehicles: its background-subtraction detector, or its neural network. Records
+ * written before this field existed were all made with the background detector. */
+export type Detector = "classic" | "nn";
 
 export type SkipReason = "stream" | "moved" | "error";
 export type Speeds = { p10: number; p50: number; p90: number; mean: number };
@@ -30,6 +34,7 @@ export type Rec = {
   towards: number;
   away: number;
   flags: string[];
+  detector?: Detector | null; // absent from records written before it existed: those all used the background detector
 };
 
 /** Linear interpolation between closest ranks (as numpy's default). */
@@ -43,7 +48,7 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 export function makeRecord(cam: Camera, t: Date, live: LiveResult | null, skip?: { reason: SkipReason }): Rec {
   const base = { t: t.toISOString(), cam: cam.id, postedMph: cam.postedMph, thresholdMph: cam.postedMph + OVER_LIMIT_MPH };
   if (!live || skip) {
-    return { ...base, status: "skipped", reason: skip?.reason ?? "error", seconds: 0, tracks: 0, vehicles: 0, speedMph: null, speeding: 0, towards: 0, away: 0, flags: [] };
+    return { ...base, status: "skipped", reason: skip?.reason ?? "error", seconds: 0, tracks: 0, vehicles: 0, speedMph: null, speeding: 0, towards: 0, away: 0, flags: [], detector: null };
   }
   const mph = live.speeds.map((v) => v / MPH).sort((a, b) => a - b);
   const flags: string[] = [];
@@ -61,7 +66,7 @@ export function makeRecord(cam: Camera, t: Date, live: LiveResult | null, skip?:
   }
   return {
     ...base, status: "ok", reason: null, seconds: Math.round(live.mediaSeconds), tracks: live.tracks, vehicles: mph.length,
-    speedMph, speeding: mph.filter((v) => v > base.thresholdMph).length, towards: live.towards, away: live.away, flags,
+    speedMph, speeding: mph.filter((v) => v > base.thresholdMph).length, towards: live.towards, away: live.away, flags, detector: live.detector,
   };
 }
 

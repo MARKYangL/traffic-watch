@@ -2,12 +2,24 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import type { Page } from "playwright";
-import type { LiveResult } from "./records.js";
+import type { Detector, LiveResult } from "./records.js";
 
 /** Software WebGL (runners have no GPU) and autoplay without a user gesture. */
 export const LAUNCH_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"];
 
-export type Snapshot = { mediaSeconds: number; time: number; moved: { ever: boolean }; tracks: number; speeds: number[]; towards: number; away: number } | null;
+export type Snapshot = { mediaSeconds: number; time: number; moved: { ever: boolean }; tracks: number; speeds: number[]; towards: number; away: number; detector: string | null } | null;
+
+/**
+ * The detector Lens is asked to use. Named rather than left to Lens, which picks its neural network
+ * on a machine fast enough for it: a faster runner must not change the method in the middle of a
+ * series. The network is too slow on the runners' software WebGL for three-minute windows.
+ */
+export const DETECTOR: Detector = "classic";
+
+/** The Lens page for one camera, fed from a recording served at `name`. */
+export function lensUrl(lensBase: string, camId: string, name: string): string {
+  return `${lensBase}/traffic.html?src=live&cam=${encodeURIComponent(camId)}&video=${name}&det=${DETECTOR}&lang=en`;
+}
 
 /**
  * Opens Lens's live source for `camId` with the recording at `filePath`. The recording is served
@@ -20,7 +32,7 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
   const name = `__recording${extname(filePath)}`;
   const type = extname(filePath) === ".webm" ? "video/webm" : "video/mp4";
   await page.route(`**/${name}`, (route) => route.fulfill({ status: 200, contentType: type, body }));
-  await page.goto(`${lensBase}/traffic.html?src=live&cam=${encodeURIComponent(camId)}&video=${name}&lang=en`);
+  await page.goto(lensUrl(lensBase, camId, name));
   const deadline = Date.now() + timeoutMs;
   let last: Snapshot = null, lastTime = -1, lastAdvance = Date.now();
   while (Date.now() < deadline) {
@@ -28,7 +40,7 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
     const s: Snapshot = await page.evaluate(() => {
       const t = (window as any).__traffic;
       if (!t || t.mode !== "live") return null;
-      return { mediaSeconds: t.mediaSeconds, time: t.time, moved: t.moved, tracks: t.stats.tracks, speeds: t.vehicles().map((v: any) => v.speed), towards: t.stats.towards, away: t.stats.away };
+      return { mediaSeconds: t.mediaSeconds, time: t.time, moved: t.moved, tracks: t.stats.tracks, speeds: t.vehicles().map((v: any) => v.speed), towards: t.stats.towards, away: t.stats.away, detector: t.detector ?? null };
     });
     if (!s) continue;
     if (s.moved.ever) return { moved: true };
@@ -51,5 +63,6 @@ export function finishWindow(camId: string, last: Snapshot, mediaSeconds: number
   if (!last) throw new Error(`Lens never started on ${camId}`);
   if (final?.ever) return { moved: true };
   if (last.mediaSeconds < MIN_ANALYSED * mediaSeconds) throw new Error(`playback stalled on ${camId} after ${last.mediaSeconds.toFixed(0)} of ${mediaSeconds} s`);
-  return { mediaSeconds: last.mediaSeconds, tracks: last.tracks, speeds: last.speeds, towards: last.towards, away: last.away };
+  if (last.detector !== DETECTOR) throw new Error(`Lens used the ${last.detector ?? "unknown"} detector on ${camId}, not ${DETECTOR}`);
+  return { mediaSeconds: last.mediaSeconds, tracks: last.tracks, speeds: last.speeds, towards: last.towards, away: last.away, detector: DETECTOR };
 }

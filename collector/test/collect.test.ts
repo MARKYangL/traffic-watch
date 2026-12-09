@@ -17,7 +17,7 @@ test("each camera gets a record; one failure never stops the others", async () =
     analyse: async (cam) => {
       if (cam.id === "c") throw new Error("page crashed");
       if (cam.id === "d") return { moved: true };
-      return { mediaSeconds: 181, tracks: 12, speeds: [29, 30, 31], towards: 12, away: 0 };
+      return { mediaSeconds: 181, tracks: 12, speeds: [29, 30, 31], towards: 12, away: 0, detector: "classic" as const };
     },
     remove: (file) => removed.push(file),
   });
@@ -32,7 +32,7 @@ test("a recording shorter than the window is analysed only up to its length", as
   let asked = 0;
   await collectAll([cams[0]!], t, 180, {
     record: async () => ({ ok: true, seconds: 160, file: "/tmp/a.mp4" }),
-    analyse: async (_c, _f, seconds) => { asked = seconds; return { mediaSeconds: 150, tracks: 1, speeds: [30], towards: 1, away: 0 }; },
+    analyse: async (_c, _f, seconds) => { asked = seconds; return { mediaSeconds: 150, tracks: 1, speeds: [30], towards: 1, away: 0, detector: "classic" as const }; },
     remove: () => {},
   });
   expect(asked).toBeLessThanOrEqual(160);
