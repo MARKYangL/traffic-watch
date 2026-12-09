@@ -24,6 +24,13 @@ describe("localDayKeys", () => {
 });
 
 describe("groupHourly", () => {
+  test("an hour names the detector of its measurements; records from before the field are classic", () => {
+    const [old, nn, none] = groupHourly([rec("2026-12-09T05:17:00Z"), rec("2026-12-09T06:17:00Z", { detector: "nn" }), rec("2026-12-09T07:17:00Z", { status: "skipped", reason: "moved", detector: null })], TZ);
+    expect(old!.detector).toBe("classic");
+    expect(nn!.detector).toBe("nn");
+    expect(none!.detector).toBeNull();
+  });
+
   test("a record at 07:30Z on Dec 9 is 23:00 on Dec 8 in Los Angeles", () => {
     const [h] = groupHourly([rec("2026-12-09T07:30:00Z")], TZ);
     expect(h!.localHour).toBe("2026-12-08 23:00");

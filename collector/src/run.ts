@@ -10,11 +10,18 @@ export const LAUNCH_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enab
 export type Snapshot = { mediaSeconds: number; time: number; moved: { ever: boolean }; tracks: number; speeds: number[]; towards: number; away: number; detector: string | null } | null;
 
 /**
- * The detector Lens is asked to use. Named rather than left to Lens, which picks its neural network
- * on a machine fast enough for it: a faster runner must not change the method in the middle of a
- * series. The network is too slow on the runners' software WebGL for three-minute windows.
+ * The detector Lens is asked to use: its neural network. Named rather than left to Lens, which falls
+ * back to background subtraction on a device too slow for the network: a busy runner must not change
+ * the method in the middle of a series. Runners have no GPU, so Lens runs the network on the CPU
+ * (WebAssembly SIMD), on every core when the page is cross-origin isolated (see isolated()).
  */
-export const DETECTOR: Detector = "classic";
+export const DETECTOR: Detector = "nn";
+
+/** A Lens response's headers, plus the two that make the page cross-origin isolated: shared memory
+ * for its CPU network's worker threads. GitHub Pages cannot send them, so the collector adds them. */
+export function isolated(headers: Record<string, string>): Record<string, string> {
+  return { ...headers, "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp" };
+}
 
 /** The Lens page for one camera, fed from a recording served at `name`. */
 export function lensUrl(lensBase: string, camId: string, name: string): string {
@@ -31,6 +38,11 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
   const body = readFileSync(filePath);
   const name = `__recording${extname(filePath)}`;
   const type = extname(filePath) === ".webm" ? "video/webm" : "video/mp4";
+  await page.route(`${lensBase}/**`, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, headers: isolated(res.headers()) });
+  });
+  // registered last, so it wins over the route above for the recording's path
   await page.route(`**/${name}`, (route) => route.fulfill({ status: 200, contentType: type, body }));
   await page.goto(lensUrl(lensBase, camId, name));
   const deadline = Date.now() + timeoutMs;

@@ -61,7 +61,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
             <summary>{t.table}</summary>
             <div className="scroll">
               <table>
-                <thead><tr><th>{t.hour}</th><th>{t.status}</th><th>{t.p10}</th><th>{t.p50}</th><th>{t.p90}</th><th>{t.vehicles}</th><th>{t.speeding}</th><th>{t.seen}</th><th>{t.vph}</th><th>{t.flagsCol}</th></tr></thead>
+                <thead><tr><th>{t.hour}</th><th>{t.status}</th><th>{t.p10}</th><th>{t.p50}</th><th>{t.p90}</th><th>{t.vehicles}</th><th>{t.speeding}</th><th>{t.seen}</th><th>{t.vph}</th><th>{t.flagsCol}</th><th>{t.detectorCol}</th></tr></thead>
                 <tbody>
                   {[...hours].reverse().map((h) => (
                     <tr key={h.localHour}>
@@ -73,6 +73,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
                       <td>{h.status === "ok" ? t.raw(h.tracks, h.seconds) : "–"}</td>
                       <td>{h.vehiclesPerHour ?? "–"}</td>
                       <td>{h.flags.map((f) => t.flagNames[f] ?? f).join(", ")}</td>
+                      <td>{h.detector ? t.detectorNames[h.detector] : "–"}</td>
                     </tr>
                   ))}
                 </tbody>
