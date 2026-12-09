@@ -30,7 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: build
-        run: BASE_PATH="/${GITHUB_REPOSITORY#*/}/" npm run build -w web
+        run: npm run build -w web
       - run: scripts/assemble-site.sh web/dist databranch/data site
       - uses: actions/upload-pages-artifact@v3
         with:

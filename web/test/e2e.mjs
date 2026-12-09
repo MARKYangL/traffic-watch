@@ -1,5 +1,5 @@
-// Browser check of the built dashboard against fixture data: node test/e2e.mjs (after npm run build
-// with BASE_PATH=/traffic-watch/). Serves dist with vite preview; data and the Lens camera list are
+// Browser check of the built dashboard against fixture data: node test/e2e.mjs after npm run build.
+// Serves dist under /traffic-watch/ with vite preview, as Pages does; data and the Lens camera list are
 // answered from test/fixtures by request routing, never copied into the build.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
