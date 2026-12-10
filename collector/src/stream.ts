@@ -13,6 +13,7 @@ export type RecordOptions = {
   fetchImpl?: typeof fetch;
   pollMs?: number;
   stallMs?: number; // give up when no new segment arrives for this long
+  retryMs?: number; // wait before retrying a transient failure
   remux?: (tsFile: string, mp4File: string, seconds: number) => Promise<Probe>;
 };
 
@@ -37,11 +38,22 @@ export async function ffmpegRemux(tsFile: string, mp4File: string): Promise<Prob
   return { duration, frames: Number(j.streams[0].nb_read_frames), fps: num! / (den || 1), frozen: frozen + (open ? duration - Number(open[1]) : 0) };
 }
 
+/** Transient answers (a segment not yet on this edge, a busy server) are retried; a refusal (403) never is. */
+const TRANSIENT = new Set([404, 500, 502, 503, 504]);
+const RETRIES = 2;
+
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function recordStream(playlistUrl: string, seconds: number, outFile: string, opts: RecordOptions = {}): Promise<Recording> {
-  const { fetchImpl = fetch, pollMs = 2000, stallMs = 20000, remux = ffmpegRemux } = opts;
+  const { fetchImpl = fetch, pollMs = 2000, stallMs = 20000, retryMs = 1000, remux = ffmpegRemux } = opts;
+  const get = async (u: string) => {
+    for (let i = 0; ; i++) {
+      const res = await fetchImpl(u);
+      if (res.ok || i === RETRIES || !TRANSIENT.has(res.status)) return res;
+      await sleep(retryMs);
+    }
+  };
   const fail = (detail: string): Recording => ({ ok: false, seconds: 0, reason: "stream", detail });
   const base = playlistUrl.slice(0, playlistUrl.lastIndexOf("/") + 1);
   const tsFile = outFile.replace(/\.mp4$/, "") + ".ts";
@@ -54,14 +66,14 @@ export async function recordStream(playlistUrl: string, seconds: number, outFile
     const seen = new Set<string>(), hashes = new Set<string>();
     let recorded = 0, lastNew = Date.now();
     while (recorded < seconds) {
-      const res = await fetchImpl(base + chunk);
+      const res = await get(base + chunk);
       if (!res.ok) return fail(`chunk list HTTP ${res.status}`);
       let dur = 0;
       for (const l of lines(await res.text())) {
         if (l.startsWith("#EXTINF:")) dur = parseFloat(l.slice(8));
         else if (!l.startsWith("#") && !seen.has(l)) {
           seen.add(l);
-          const seg = await fetchImpl(base + l);
+          const seg = await get(base + l);
           if (!seg.ok) return fail(`segment HTTP ${seg.status}`);
           const bytes = new Uint8Array(await seg.arrayBuffer());
           hashes.add(createHash("sha1").update(bytes).digest("hex"));

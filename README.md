@@ -20,7 +20,7 @@ For each camera and window:
 - speed percentiles (10th, 50th, 90th) and the share of vehicles more than 10 mph over the posted limit
 - travel direction
 
-Each record also says whether the window was skipped, and why: the stream was offline, the camera had been turned away from its calibrated view, or the analysis failed. A turned camera is detected by aligning each frame's edges with a reference thumbnail, which works by day and by night.
+Each record also says whether the window was skipped, and why: the stream was offline, the camera had been turned away from its calibrated view, or the analysis failed. A segment that briefly fails to load is retried twice; a refused request (HTTP 403) is not. A turned camera is detected by aligning each frame's edges with a reference thumbnail, which works by day and by night.
 
 Each record names the detector that measured it (`detector`): `nn` is Lens's neural network (YOLOX-Tiny), `classic` its background-subtraction detector. Records from before the field existed have none and were all made with `classic`. The runners have no GPU, so Lens runs the network on the CPU with WebAssembly SIMD; the collector makes the page cross-origin isolated (it adds the COOP and COEP headers GitHub Pages cannot send) so the network uses every core. It asks for `nn` by name and rejects a window measured otherwise, so a busy runner cannot quietly switch methods.
 

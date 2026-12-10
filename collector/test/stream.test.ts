@@ -9,7 +9,7 @@ const MASTER = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\nchunklist_w1.m3u8\
 const out = () => join(mkdtempSync(join(tmpdir(), "tw-")), "out.mp4");
 
 /** A fake HLS server: each chunklist request reveals one more 10 s segment, up to `max`. */
-function fakeStream({ max = 10, same = false, status = 200 } = {}) {
+function fakeStream({ max = 10, same = false, status = 200, flaky = {} as Record<string, number[]> } = {}) {
   let shown = 3;
   const fetchImpl = async (url: string | URL) => {
     const u = String(url);
@@ -21,6 +21,9 @@ function fakeStream({ max = 10, same = false, status = 200 } = {}) {
       shown = Math.min(max, shown + 1);
       return new Response(`#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:${first}\n${segs}\n`);
     }
+    const name = u.split("/").pop()!;
+    const fails = flaky[name];
+    if (fails?.length) return new Response("", { status: fails.shift()! });
     const n = Number(u.match(/media_(\d+)\.ts/)![1]);
     return new Response(new Uint8Array(1000).fill(same ? 7 : n));
   };
@@ -54,6 +57,23 @@ describe("recordStream", () => {
     const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream({ status: 404 }), pollMs: 1, stallMs: 50, remux: goodProbe });
     expect(r).toMatchObject({ ok: false, reason: "stream" });
     expect(r.detail).toMatch(/404/);
+  });
+
+  test("a segment that fails once and then loads is retried", async () => {
+    const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream({ flaky: { "media_1.ts": [404], "media_2.ts": [503] } }), pollMs: 1, stallMs: 200, retryMs: 1, remux: goodProbe });
+    expect(r.ok).toBe(true);
+  });
+
+  test("a segment that keeps failing is a stream failure", async () => {
+    const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream({ flaky: { "media_2.ts": [404, 404, 404, 404] } }), pollMs: 1, stallMs: 200, retryMs: 1, remux: goodProbe });
+    expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/segment HTTP 404/);
+  });
+
+  test("a refused request (403) is not retried", async () => {
+    const r = await recordStream(url, 40, out(), { fetchImpl: fakeStream({ flaky: { "media_1.ts": [403] } }), pollMs: 1, stallMs: 200, retryMs: 1, remux: goodProbe });
+    expect(r).toMatchObject({ ok: false, reason: "stream" });
+    expect(r.detail).toMatch(/segment HTTP 403/);
   });
 
   test("a broken timeline (frames do not fill the duration) is a stream failure", async () => {
