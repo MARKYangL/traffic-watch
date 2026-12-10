@@ -1,0 +1,50 @@
+# traffic-watch
+
+[English](README.md) | 简体中文
+
+每小时测量一次加州交通局（Caltrans）高速公路直播摄像头的车流量和车速。
+
+每小时，一个 GitHub Actions 任务把每个摄像头的公开直播录几分钟，然后在无头 Chrome 里交给 [Lens](https://github.com/MARKYangL/lens)（在浏览器里运行的交通摄像头）分析。Lens 检测并跟踪车辆，根据车道标线标定测出车速。最后只保留数字，由 GitHub Pages 上的静态看板展示。
+
+**看板：https://markyangl.github.io/traffic-watch/**
+
+看板上每个摄像头一张卡片（最新状态、7 天车速中位数、超速比例、估计每小时车流量）。每个摄像头有自己的页面：每小时车速趋势（中位数和第 10–90 百分位区间）、按星期和小时的热力图，以及可用率。「方法与局限」页说明了局限。看板是中英双语的。
+
+目前有一个已标定的摄像头（洛杉矶 I-105 与 Sepulveda Blvd 交叉口）；其他摄像头在白天完成标定后陆续加入。
+
+## 测量什么
+
+每个摄像头、每个时段记录：
+
+- 通过测量区的车辆数
+- 车速分位数（第 10、50、90 百分位），以及超过限速 10 mph 以上的车辆比例
+- 行驶方向
+
+每条记录还会说明这个时段是否被跳过、为什么：直播离线、摄像头被转离了标定视角，或者分析失败。判断摄像头是否被转动的方法，是把每帧的边缘和一张参考缩略图做对齐，白天夜里都有效。
+
+每条记录写明是哪种检测器测的（`detector` 字段）：`nn` 是 Lens 的神经网络（YOLOX-Tiny），`classic` 是背景建模检测器。加这个字段之前的记录没有它，都是用 `classic` 测的。Actions 的机器没有显卡，所以 Lens 在 CPU 上用 WebAssembly SIMD 运行神经网络。采集脚本给页面加上 COOP 和 COEP 响应头（GitHub Pages 发不了这两个头），让页面处于跨源隔离状态，神经网络才能用上所有 CPU 核。采集时明确要求 `nn`，用别的方式测出的时段一律丢弃，这样机器繁忙时也不会悄悄换了测量方法。
+
+## 不做什么
+
+- **不保存视频或图片。** 录像分析完立即删除，也不识别车牌。
+- **真实道路上没有真值。** 车速是根据标定得出的估计值。Lens README 里的精度数字来自它的模拟器，那里的真实车速是已知的。
+- **夜里更难。** 天黑后神经网络照样能按车的外形找到车辆，但能通过检查、测出车速的车比白天少。
+- **没有服务器，也没有写入接口。** 数据由定时任务提交到单独的 `data` 分支，以静态文件发布。
+
+## 数据来源
+
+直播流来自加州交通局的 [Commercial Wholesale Web Portal（CWWP2）](https://cwwp2.dot.ca.gov)，按 Caltrans 的[使用条款](https://dot.ca.gov/conditions-of-use)使用。摄像头标定数据在 Lens 的 [`cameras.json`](https://github.com/MARKYangL/lens/blob/main/cameras.json) 里。
+
+## 目录结构
+
+| 路径 | 作用 |
+|---|---|
+| `collector/` | 录制直播、在 Chrome 里驱动 Lens、写入每日文件和汇总（TypeScript，vitest） |
+| `web/` | 看板（React、Vite、手写 SVG 图表）；`npm run e2e -w web` 用测试数据检查构建出的网站 |
+| `.github/workflows/collect.yml` | 每小时第 17 分钟：录制、分析、提交到 `data`、重新发布 |
+| `.github/workflows/deploy.yml` | 构建看板，连同数据发布到 Pages |
+| `data` 分支 | `data/days/YYYY-MM-DD.json` 和 `data/summary.json`，由每小时的任务追加 |
+
+## 许可证
+
+MIT © 2026 Yang Li

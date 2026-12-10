@@ -1,5 +1,7 @@
 # traffic-watch
 
+English | [简体中文](README.zh-CN.md)
+
 Hourly traffic measurements from live Caltrans freeway cameras.
 
 Every hour a GitHub Actions job records a few minutes of each camera's public stream. It runs the recording through [Lens](https://github.com/MARKYangL/lens), the browser-based traffic camera, in headless Chrome. Lens detects and tracks vehicles on the GPU and measures their speed from a lane-marking calibration. Only the numbers are kept. A static dashboard on GitHub Pages shows them.
@@ -26,7 +28,7 @@ Each record names the detector that measured it (`detector`): `nn` is Lens's neu
 
 - **No video or images are stored.** The recording is deleted as soon as it has been analysed, and no plates are read.
 - **There is no ground truth on a live road.** Speeds are estimates from the calibration. The accuracy figures in the Lens README come from its simulator, where the true speeds are known.
-- **Night is thin.** After dark Lens follows headlights, so vehicles are counted, but few speeds can be measured.
+- **Night is harder.** After dark the neural network still finds vehicles by their shape, but fewer speeds pass the checks than by day.
 - **No server and no write endpoint.** Data is committed by the scheduled job to a separate `data` branch and published as static files.
 
 ## Data source
