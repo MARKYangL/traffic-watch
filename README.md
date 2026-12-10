@@ -20,13 +20,15 @@ For each camera and window:
 - speed percentiles (10th, 50th, 90th) and the share of vehicles more than 10 mph over the posted limit
 - travel direction
 
-Each record also says whether the window was skipped, and why: the stream was offline, the camera had been turned away from its calibrated view, or the analysis failed. A segment that briefly fails to load is retried twice; a refused request (HTTP 403) is not. A turned camera is detected by aligning each frame's edges with a reference thumbnail, which works by day and by night.
+Each record also says whether the window was skipped, and why: the stream was offline, the camera had been turned to a view that could not be calibrated, the window ended while a new view was still being calibrated (`calibrating`), or the analysis failed. A segment that briefly fails to load is retried twice; a refused request (HTTP 403) is not. A turned camera is detected by aligning each frame's edges with a reference thumbnail, which works by day and by night.
+
+These are pan-tilt-zoom cameras, and operators often leave one on another view for hours. Lens then [calibrates that view by itself](https://github.com/MARKYangL/lens#automatic-calibration), from a minute of traffic and the lane markings, and uses the result only if its self-checks pass. Each record says which calibration measured it (`calibration`): `registry` is the hand calibration in Lens's `cameras.json`, `auto` the automatic one; records from before the field are all `registry`. A view Lens has learned is kept in `data/presets.json` on the data branch (a 160 px gray thumbnail and four points, like the registry) and handed back to Lens on every run, so each view is calibrated once. Automatic windows count in the charts and medians; the dashboard marks them with open rings and gives their share on each camera card.
 
 Each record names the detector that measured it (`detector`): `nn` is Lens's neural network (YOLOX-Tiny), `classic` its background-subtraction detector. Records from before the field existed have none and were all made with `classic`. The runners have no GPU, so Lens runs the network on the CPU with WebAssembly SIMD; the collector makes the page cross-origin isolated (it adds the COOP and COEP headers GitHub Pages cannot send) so the network uses every core. It asks for `nn` by name and rejects a window measured otherwise, so a busy runner cannot quietly switch methods.
 
 ## What is not
 
-- **No video or images are stored.** The recording is deleted as soon as it has been analysed, and no plates are read.
+- **No video or images are stored.** The recording is deleted as soon as it has been analysed, and no plates are read. The only picture data is a 160 px gray thumbnail per learned view, used to recognise the view.
 - **There is no ground truth on a live road.** Speeds are estimates from the calibration. The accuracy figures in the Lens README come from its simulator, where the true speeds are known.
 - **Night is harder.** After dark the neural network still finds vehicles by their shape, but fewer speeds pass the checks than by day.
 - **No server and no write endpoint.** Data is committed by the scheduled job to a separate `data` branch and published as static files.
@@ -43,7 +45,7 @@ Live streams from the California Department of Transportation's [Commercial Whol
 | `web/` | Dashboard (React, Vite, hand-drawn SVG charts); `npm run e2e -w web` checks the built site against fixture data |
 | `.github/workflows/collect.yml` | Hourly at :17: record, analyse, commit to `data`, republish |
 | `.github/workflows/deploy.yml` | Build the dashboard and publish it to Pages with the data |
-| `data` branch | `data/days/YYYY-MM-DD.json` and `data/summary.json`, appended by the hourly job |
+| `data` branch | `data/days/YYYY-MM-DD.json` and `data/summary.json`, appended by the hourly job; `data/presets.json`, the views Lens has calibrated by itself |
 
 ## License
 

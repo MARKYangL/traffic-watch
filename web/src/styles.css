@@ -107,6 +107,7 @@ h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01
 .band { fill: var(--series); fill-opacity: 0.16; }
 .series { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dot { fill: var(--series); stroke: var(--panel); stroke-width: 2; }
+.auto-mark { fill: var(--panel); stroke: var(--series); stroke-width: 1.5; }
 .cross { stroke: var(--axis); stroke-width: 1; }
 .tip { position: absolute; top: 8px; transform: translateX(-50%); pointer-events: none; background: var(--panel); border-radius: 10px; padding: 8px 10px; font-size: 13px; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); }
 .tip b { font-size: 15px; }

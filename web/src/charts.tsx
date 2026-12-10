@@ -69,6 +69,8 @@ export function TrendChart({ hours, postedMph, t, lang, span }: { hours: Hour[];
         {runs.map((r, i) => r.length > 1
           ? <path key={"l" + i} className="series" d={line(r)} />
           : <circle key={"l" + i} className="dot" cx={x(r[0]!.t)} cy={y(r[0]!.p50!)} r={4} />)}
+        {/* hours measured with an automatic calibration: an open ring on the line */}
+        {hours.filter((h) => h.calibration === "auto" && h.p50 !== null).map((h) => <circle key={"a" + h.t} className="auto-mark" cx={x(h.t)} cy={y(h.p50!)} r={3.5} />)}
         {hv && (
           <g>
             <line className="cross" x1={x(hv.t)} x2={x(hv.t)} y1={PAD.t} y2={H - PAD.b} />
@@ -83,6 +85,7 @@ export function TrendChart({ hours, postedMph, t, lang, span }: { hours: Hour[];
           <div><b>{hv.p50}</b> {t.mph} <span className="muted">{t.p50}</span></div>
           <div><b>{hv.p10}–{hv.p90}</b> <span className="muted">p10–p90</span></div>
           <div><b>{hv.vehicles}</b> <span className="muted">{t.vehicles}</span></div>
+          {hv.calibration === "auto" && <div className="muted">{t.calibrationNames.auto} · {t.calibrationCol}</div>}
           {hv.vehiclesPerHour !== null && <div><b>{hv.vehiclesPerHour}</b> <span className="muted">{t.vph} · {t.raw(hv.tracks, hv.seconds)}</span></div>}
         </div>
       )}
@@ -136,18 +139,19 @@ export function Heatmap({ m, t }: { m: number[][]; t: Strings }) {
   );
 }
 
-export type Avail = { ok: number; moved: number; error: number; stream: number };
+export type Avail = { ok: number; moved: number; calibrating: number; error: number; stream: number };
 // order chosen so neighbours stay distinguishable (validated: no adjacent pair below the floors)
 const AVAIL: { k: keyof Avail; color: string }[] = [
   { k: "ok", color: "#34C759" },
   { k: "moved", color: "#FFCC00" },
+  { k: "calibrating", color: "#0A84FF" },
   { k: "error", color: "#FF3B30" },
   { k: "stream", color: "#FF9500" },
 ];
 
 /** Tall segmented bar: share of windows measured and skipped by reason, with a legend. */
 export function AvailabilityBar({ a, t }: { a: Avail; t: Strings }) {
-  const total = a.ok + a.moved + a.error + a.stream;
+  const total = a.ok + a.moved + a.calibrating + a.error + a.stream;
   const label = (k: keyof Avail) => (k === "ok" ? t.okLabel : t.skipped[k]!);
   if (!total) return <p className="muted">{t.noDataCam}</p>;
   const parts = AVAIL.filter((p) => a[p.k] > 0);

@@ -31,6 +31,14 @@ describe("groupHourly", () => {
     expect(none!.detector).toBeNull();
   });
 
+  test("an hour says how its measurements were calibrated; records from before the field are by hand", () => {
+    const [old, auto, cal] = groupHourly([rec("2026-12-09T05:17:00Z"), rec("2026-12-09T06:17:00Z", { calibration: "auto" }), rec("2026-12-09T07:17:00Z", { status: "skipped", reason: "calibrating", calibration: null })], TZ);
+    expect(old!.calibration).toBe("registry");
+    expect(auto!.calibration).toBe("auto");
+    expect(cal!.calibration).toBeNull();
+    expect(cal!.status).toBe("calibrating");
+  });
+
   test("a record at 07:30Z on Dec 9 is 23:00 on Dec 8 in Los Angeles", () => {
     const [h] = groupHourly([rec("2026-12-09T07:30:00Z")], TZ);
     expect(h!.localHour).toBe("2026-12-08 23:00");

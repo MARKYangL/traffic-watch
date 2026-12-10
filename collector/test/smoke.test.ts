@@ -12,8 +12,9 @@ describe.skipIf(!base || !dir)("collector against Lens", () => {
     try {
       const page = await browser.newPage();
       const r = await analyse(page, base!, "test-i495", join(resolve(dir!), "media/i495.webm"), 20, 240_000);
-      expect("moved" in r).toBe(false);
-      if (!("moved" in r)) {
+      expect("moved" in r || "calibrating" in r).toBe(false);
+      if ("speeds" in r) {
+        expect(r.calibration).toBe("registry");
         expect(r.speeds.length).toBeGreaterThanOrEqual(3);
         expect(r.tracks).toBeGreaterThanOrEqual(r.speeds.length);
         expect(r.mediaSeconds).toBeGreaterThanOrEqual(15);

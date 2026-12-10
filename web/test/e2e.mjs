@@ -35,12 +35,15 @@ try {
   check((await page.locator(".cam").count()) === 1, "home shows one camera card");
   check((await page.locator(".cam h2").textContent()) === "I-105 at Sepulveda Blvd", "card is named from the Lens registry");
   check(/\d/.test(await page.locator(".tiles dd").first().textContent()), "card shows a median speed");
+  check(/4 of \d+ measured windows/.test(await page.locator(".cam").textContent()), "card states the share of automatically calibrated windows");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/home.png`, fullPage: true });
   await page.click("text=Trends");
   await page.waitForSelector("path.series");
   check((await page.locator(".chart svg path.series").count()) > 0, "detail draws the speed trend");
   check((await page.locator("rect.cell").count()) > 20, "detail draws the weekday x hour heatmap");
   check((await page.locator(".seg-part").count()) >= 2, "detail draws the availability bar");
+  check((await page.locator("circle.auto-mark").count()) >= 3, "hours measured with an automatic calibration are marked on the trend");
+  check(/calibrating a new view/.test(await page.locator(".legend").textContent()), "the availability legend names windows lost to calibrating");
   const box = await page.locator(".chart svg").first().boundingBox();
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
   check(await page.locator(".tip").isVisible(), "hovering the trend shows a readout");
@@ -53,7 +56,7 @@ try {
 
   ({ page, errors } = await open("?lang=zh#/methods"));
   await page.waitForSelector(".methods article");
-  check((await page.locator(".methods article").count()) === 7, "methods page in Chinese");
+  check((await page.locator(".methods article").count()) === 8, "methods page in Chinese");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/methods-zh.png`, fullPage: true });
   await page.close();
 

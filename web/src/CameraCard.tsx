@@ -25,6 +25,7 @@ export default function CameraCard({ id, info, c, t, fmtTime }: { id: string; in
         <div><dt>{t.vphLast}</dt><dd>{vph ?? "–"}{vph !== null && latest && <small> · {t.raw(latest.tracks, latest.seconds)}</small>}</dd></div>
         <div><dt>{t.avail7}</dt><dd>{a.samples ? `${a.ok}/${a.samples}` : "–"}</dd></div>
       </dl>
+      {a.auto > 0 && <p className="muted small">{t.autoShare(a.auto, a.ok)}</p>}
       <p className="actions">
         <a className="btn" href={`#/cam/${encodeURIComponent(id)}`}>{t.details}</a>
         <a className="btn ghost" href={`${LENS}/traffic.html?src=live&cam=${encodeURIComponent(id)}`} target="_blank" rel="noopener">{t.watchLive} ↗</a>

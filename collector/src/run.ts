@@ -2,12 +2,16 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import type { Page } from "playwright";
-import type { Detector, LiveResult } from "./records.js";
+import type { Calibration, Detector, LiveResult } from "./records.js";
 
 /** Software WebGL (runners have no GPU) and autoplay without a user gesture. */
 export const LAUNCH_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"];
 
-export type Snapshot = { mediaSeconds: number; time: number; moved: { ever: boolean }; tracks: number; speeds: number[]; towards: number; away: number; detector: string | null } | null;
+export type Snapshot = {
+  mediaSeconds: number; time: number; moved: { ever: boolean; value: boolean }; tracks: number; speeds: number[]; towards: number; away: number; detector: string | null;
+  calibration: string | null; calibratedAt: number; preset: unknown;
+} | null;
+type Outcome = LiveResult | { moved: true } | { calibrating: true };
 
 /**
  * The detector Lens is asked to use: its neural network. Named rather than left to Lens, which falls
@@ -24,17 +28,20 @@ export function isolated(headers: Record<string, string>): Record<string, string
 }
 
 /** The Lens page for one camera, fed from a recording served at `name`. */
-export function lensUrl(lensBase: string, camId: string, name: string): string {
-  return `${lensBase}/traffic.html?src=live&cam=${encodeURIComponent(camId)}&video=${name}&det=${DETECTOR}&lang=en`;
+export function lensUrl(lensBase: string, camId: string, name: string, presets?: string): string {
+  return `${lensBase}/traffic.html?src=live&cam=${encodeURIComponent(camId)}&video=${name}&det=${DETECTOR}${presets ? `&presets=${presets}` : ""}&lang=en`;
 }
 
 /**
  * Opens Lens's live source for `camId` with the recording at `filePath`. The recording is served
  * from a same-origin path by intercepting the request, so a public page never reaches into the
  * runner's local network. Resolves when `mediaSeconds` of video have been analysed (or the file
- * has ended), or with { moved: true } if the camera was ever off its calibrated view.
+ * has ended). A view the camera is not calibrated for is calibrated by Lens itself, which takes a
+ * minute or so of the window; { moved: true } if that is not possible (the view could not be
+ * checked or the calibration failed), { calibrating: true } if the window ended first. `presets`
+ * are the views Lens has learned before ({ camId: [preset] }), served to it like the recording.
  */
-export async function analyse(page: Page, lensBase: string, camId: string, filePath: string, mediaSeconds: number, timeoutMs: number): Promise<LiveResult | { moved: true }> {
+export async function analyse(page: Page, lensBase: string, camId: string, filePath: string, mediaSeconds: number, timeoutMs: number, presets?: unknown): Promise<Outcome> {
   const body = readFileSync(filePath);
   const name = `__recording${extname(filePath)}`;
   const type = extname(filePath) === ".webm" ? "video/webm" : "video/mp4";
@@ -44,7 +51,9 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
   });
   // registered last, so it wins over the route above for the recording's path
   await page.route(`**/${name}`, (route) => route.fulfill({ status: 200, contentType: type, body }));
-  await page.goto(lensUrl(lensBase, camId, name));
+  const presetsName = presets ? "__presets.json" : undefined;
+  if (presets) await page.route(`**/${presetsName}`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(presets) }));
+  await page.goto(lensUrl(lensBase, camId, name, presetsName));
   const deadline = Date.now() + timeoutMs;
   let last: Snapshot = null, lastTime = -1, lastAdvance = Date.now();
   while (Date.now() < deadline) {
@@ -52,10 +61,12 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
     const s: Snapshot = await page.evaluate(() => {
       const t = (window as any).__traffic;
       if (!t || t.mode !== "live") return null;
-      return { mediaSeconds: t.mediaSeconds, time: t.time, moved: t.moved, tracks: t.stats.tracks, speeds: t.vehicles().map((v: any) => v.speed), towards: t.stats.towards, away: t.stats.away, detector: t.detector ?? null };
+      return { mediaSeconds: t.mediaSeconds, time: t.time, moved: t.moved, tracks: t.stats.tracks, speeds: t.vehicles().map((v: any) => v.speed), towards: t.stats.towards, away: t.stats.away, detector: t.detector ?? null,
+        calibration: t.calibration ?? null, calibratedAt: t.calibratedAt ?? 0, preset: t.preset ?? null };
     });
     if (!s) continue;
-    if (s.moved.ever) return { moved: true };
+    // off a known view and not calibrating it: nothing this window can measure
+    if (s.moved.value && s.calibration !== "calibrating") return { moved: true };
     last = s;
     if (s.time !== lastTime) { lastTime = s.time; lastAdvance = Date.now(); }
     if (s.mediaSeconds >= mediaSeconds) break;
@@ -71,10 +82,14 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
 export const MIN_ANALYSED = 0.8;
 
 /** The record's numbers from the last snapshot, the window asked for and the final view check. */
-export function finishWindow(camId: string, last: Snapshot, mediaSeconds: number, final: { ever: boolean } | null): LiveResult | { moved: true } {
+export function finishWindow(camId: string, last: Snapshot, mediaSeconds: number, final: { ever: boolean; value: boolean } | null): Outcome {
   if (!last) throw new Error(`Lens never started on ${camId}`);
-  if (final?.ever) return { moved: true };
-  if (last.mediaSeconds < MIN_ANALYSED * mediaSeconds) throw new Error(`playback stalled on ${camId} after ${last.mediaSeconds.toFixed(0)} of ${mediaSeconds} s`);
+  if (last.calibration === "calibrating") return { calibrating: true };
+  if (final?.value) return { moved: true };
+  // measuring started when the view's calibration did: an automatic one leaves less of the recording
+  const expected = Math.min(mediaSeconds, Math.max(0, last.time - last.calibratedAt));
+  if (last.mediaSeconds < MIN_ANALYSED * expected || last.mediaSeconds === 0) throw new Error(`playback stalled on ${camId} after ${last.mediaSeconds.toFixed(0)} of ${expected.toFixed(0)} s`);
   if (last.detector !== DETECTOR) throw new Error(`Lens used the ${last.detector ?? "unknown"} detector on ${camId}, not ${DETECTOR}`);
-  return { mediaSeconds: last.mediaSeconds, tracks: last.tracks, speeds: last.speeds, towards: last.towards, away: last.away, detector: DETECTOR };
+  const calibration: Calibration = last.calibration === "auto" ? "auto" : "registry";
+  return { mediaSeconds: last.mediaSeconds, tracks: last.tracks, speeds: last.speeds, towards: last.towards, away: last.away, detector: DETECTOR, calibration, preset: last.preset ?? null };
 }

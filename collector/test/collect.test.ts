@@ -7,6 +7,7 @@ const cams: Camera[] = [
   { id: "b", name: "B", route: "I-2", postedMph: 65, stream: "https://x.test/b/playlist.m3u8" },
   { id: "c", name: "C", route: "I-3", postedMph: 65, stream: "https://x.test/c/playlist.m3u8" },
   { id: "d", name: "D", route: "I-4", postedMph: 55, stream: "https://x.test/d/playlist.m3u8" },
+  { id: "e", name: "E", route: "I-5", postedMph: 65, stream: "https://x.test/e/playlist.m3u8" },
 ];
 const t = new Date("2026-12-09T22:17:00Z");
 
@@ -17,15 +18,16 @@ test("each camera gets a record; one failure never stops the others", async () =
     analyse: async (cam) => {
       if (cam.id === "c") throw new Error("page crashed");
       if (cam.id === "d") return { moved: true };
+      if (cam.id === "e") return { calibrating: true };
       return { mediaSeconds: 181, tracks: 12, speeds: [29, 30, 31], towards: 12, away: 0, detector: "classic" as const };
     },
     remove: (file) => removed.push(file),
   });
   expect(recs.map((r) => [r.cam, r.status, r.reason])).toEqual([
-    ["a", "ok", null], ["b", "skipped", "stream"], ["c", "skipped", "error"], ["d", "skipped", "moved"],
+    ["a", "ok", null], ["b", "skipped", "stream"], ["c", "skipped", "error"], ["d", "skipped", "moved"], ["e", "skipped", "calibrating"],
   ]);
   expect(recs.every((r) => r.t === t.toISOString())).toBe(true);
-  expect(removed.sort()).toEqual(["/tmp/a.mp4", "/tmp/c.mp4", "/tmp/d.mp4"]);
+  expect(removed.sort()).toEqual(["/tmp/a.mp4", "/tmp/c.mp4", "/tmp/d.mp4", "/tmp/e.mp4"]);
 });
 
 test("a recording shorter than the window is analysed only up to its length", async () => {

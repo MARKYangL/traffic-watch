@@ -37,6 +37,12 @@ describe("makeRecord", () => {
     expect(makeRecord(cam, t, null, { reason: "moved" }).detector).toBeNull();
   });
 
+  test("a record says how the camera was calibrated; a skipped window has none", () => {
+    expect(makeRecord(cam, t, live([29, 30, 31])).calibration).toBe("registry");
+    expect(makeRecord(cam, t, live([29, 30, 31], { calibration: "auto" })).calibration).toBe("auto");
+    expect(makeRecord(cam, t, null, { reason: "calibrating" })).toMatchObject({ status: "skipped", reason: "calibrating", calibration: null });
+  });
+
   test("a skipped window keeps its reason and no numbers", () => {
     const r = makeRecord(cam, t, null, { reason: "moved" });
     expect(r).toMatchObject({ status: "skipped", reason: "moved", seconds: 0, tracks: 0, vehicles: 0, speedMph: null, speeding: 0, thresholdMph: 75, flags: [] });
@@ -59,7 +65,7 @@ describe("days", () => {
 describe("buildSummary", () => {
   const now = new Date("2026-12-10T00:00:00Z");
   const ok = (iso: string, speeds: number[]) => makeRecord(cam, new Date(iso), live(speeds));
-  const skip = (iso: string, reason: "stream" | "moved" | "error") => makeRecord(cam, new Date(iso), null, { reason });
+  const skip = (iso: string, reason: "stream" | "moved" | "error" | "calibrating") => makeRecord(cam, new Date(iso), null, { reason });
 
   test("a camera with only skipped windows has availability but no speeds", () => {
     const days: Record<string, Rec[]> = { "2026-12-09": [skip("2026-12-09T20:17:00Z", "stream"), skip("2026-12-09T21:17:00Z", "moved")] };
@@ -67,7 +73,7 @@ describe("buildSummary", () => {
     expect(s.engineVersion).toBe("abc123");
     expect(s.days).toEqual(["2026-12-09"]);
     expect(s.cams["d7-301"]!.latest!.reason).toBe("moved");
-    expect(s.cams["d7-301"]!.last7).toEqual({ samples: 2, ok: 0, skipped: { stream: 1, moved: 1, error: 0 }, vehicles: 0, p50Median: null, speedingShare: null });
+    expect(s.cams["d7-301"]!.last7).toEqual({ samples: 2, ok: 0, skipped: { stream: 1, moved: 1, error: 0, calibrating: 0 }, auto: 0, vehicles: 0, p50Median: null, speedingShare: null });
   });
 
   test("7- and 30-day windows aggregate ok samples", () => {
@@ -83,6 +89,12 @@ describe("buildSummary", () => {
     expect(c.last30.samples).toBe(3);
     expect(c.last30.vehicles).toBe(5);
     expect(s.days).toEqual(["2026-11-20", "2026-12-09"]);
+  });
+
+  test("windows measured with an automatic calibration are counted, and their speeds included", () => {
+    const days: Record<string, Rec[]> = { "2026-12-09": [ok("2026-12-09T20:17:00Z", [28, 29, 30]), makeRecord(cam, new Date("2026-12-09T21:17:00Z"), live([31, 32, 33], { calibration: "auto" })), skip("2026-12-09T22:17:00Z", "calibrating")] };
+    const a7 = buildSummary(days, [cam], "x", now).cams["d7-301"]!.last7;
+    expect(a7).toMatchObject({ ok: 2, auto: 1, p50Median: 68.3, skipped: { stream: 0, moved: 0, error: 0, calibrating: 1 } }); // (64.9 + 71.6) / 2: both windows count
   });
 
   test("flagged windows count their vehicles but stay out of the median speed", () => {

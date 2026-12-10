@@ -11,13 +11,19 @@ export const UNTRUSTED = ["few-vehicles", "implausible"]; // a median this far f
 export type Camera = { id: string; name: string; route: string; postedMph: number; stream?: string | null };
 
 /** What the collector reads from the Lens page after a window (speeds in m/s). */
-export type LiveResult = { mediaSeconds: number; tracks: number; speeds: number[]; towards: number; away: number; detector: Detector };
+export type LiveResult = { mediaSeconds: number; tracks: number; speeds: number[]; towards: number; away: number; detector: Detector; calibration?: Calibration; preset?: unknown };
+
+/** Where the window's calibration came from: the camera registry (by hand), or Lens's automatic
+ * calibration of a view the registry does not know. Records written before it existed are all registry. */
+export type Calibration = "registry" | "auto";
 
 /** How Lens found the vehicles: its background-subtraction detector, or its neural network. Records
  * written before this field existed were all made with the background detector. */
 export type Detector = "classic" | "nn";
 
-export type SkipReason = "stream" | "moved" | "error";
+/** moved: off the calibrated view and not calibrated automatically; calibrating: the window ended
+ * while Lens was still calibrating a new view. */
+export type SkipReason = "stream" | "moved" | "error" | "calibrating";
 export type Speeds = { p10: number; p50: number; p90: number; mean: number };
 export type Rec = {
   t: string;
@@ -35,6 +41,7 @@ export type Rec = {
   away: number;
   flags: string[];
   detector?: Detector | null; // absent from records written before it existed: those all used the background detector
+  calibration?: Calibration | null; // absent from records written before it existed: those all used the registry
 };
 
 /** Linear interpolation between closest ranks (as numpy's default). */
@@ -48,7 +55,7 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 export function makeRecord(cam: Camera, t: Date, live: LiveResult | null, skip?: { reason: SkipReason }): Rec {
   const base = { t: t.toISOString(), cam: cam.id, postedMph: cam.postedMph, thresholdMph: cam.postedMph + OVER_LIMIT_MPH };
   if (!live || skip) {
-    return { ...base, status: "skipped", reason: skip?.reason ?? "error", seconds: 0, tracks: 0, vehicles: 0, speedMph: null, speeding: 0, towards: 0, away: 0, flags: [], detector: null };
+    return { ...base, status: "skipped", reason: skip?.reason ?? "error", seconds: 0, tracks: 0, vehicles: 0, speedMph: null, speeding: 0, towards: 0, away: 0, flags: [], detector: null, calibration: null };
   }
   const mph = live.speeds.map((v) => v / MPH).sort((a, b) => a - b);
   const flags: string[] = [];
@@ -67,6 +74,7 @@ export function makeRecord(cam: Camera, t: Date, live: LiveResult | null, skip?:
   return {
     ...base, status: "ok", reason: null, seconds: Math.round(live.mediaSeconds), tracks: live.tracks, vehicles: mph.length,
     speedMph, speeding: mph.filter((v) => v > base.thresholdMph).length, towards: live.towards, away: live.away, flags, detector: live.detector,
+    calibration: live.calibration ?? "registry",
   };
 }
 
@@ -77,17 +85,17 @@ export function appendRecord(day: Rec[], rec: Rec): Rec[] {
 
 export const dayKey = (t: Date) => t.toISOString().slice(0, 10);
 
-export type Agg = { samples: number; ok: number; skipped: Record<SkipReason, number>; vehicles: number; p50Median: number | null; speedingShare: number | null };
+export type Agg = { samples: number; ok: number; skipped: Record<SkipReason, number>; auto: number; vehicles: number; p50Median: number | null; speedingShare: number | null };
 export type Summary = { engineVersion: string; updated: string; days: string[]; cams: Record<string, { latest: Rec | null; last7: Agg; last30: Agg }> };
 
 function aggregate(recs: Rec[]): Agg {
   const okRecs = recs.filter((r) => r.status === "ok");
-  const skipped = { stream: 0, moved: 0, error: 0 };
+  const skipped = { stream: 0, moved: 0, error: 0, calibrating: 0 };
   for (const r of recs) if (r.status === "skipped" && r.reason) skipped[r.reason]++;
   const vehicles = okRecs.reduce((a, r) => a + r.vehicles, 0);
   const p50s = okRecs.flatMap((r) => (r.speedMph && !r.flags.some((f) => UNTRUSTED.includes(f)) ? [r.speedMph.p50] : [])).sort((a, b) => a - b);
   return {
-    samples: recs.length, ok: okRecs.length, skipped, vehicles,
+    samples: recs.length, ok: okRecs.length, skipped, auto: okRecs.filter((r) => r.calibration === "auto").length, vehicles,
     p50Median: p50s.length ? round1(percentile(p50s, 0.5)) : null,
     speedingShare: vehicles ? okRecs.reduce((a, r) => a + r.speeding, 0) / vehicles : null,
   };

@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { collectAll, WARMUP_S } from "./collect.js";
 import { appendRecord, buildSummary, dayKey, type Camera, type Rec } from "./records.js";
+import { addPreset, parsePresets, type Preset } from "./presets.js";
 import { analyse, LAUNCH_ARGS } from "./run.js";
 import { recordStream } from "./stream.js";
 
@@ -41,6 +42,10 @@ const wanted = a.cams?.split(",");
 const cams = registry.cameras.filter((c) => c.stream && (!wanted || wanted.includes(c.id)));
 const t = new Date(Math.floor(Date.now() / 60000) * 60000); // the run's time, to the minute
 const tmp = mkdtempSync(join(tmpdir(), "traffic-watch-"));
+// views Lens calibrated by itself on earlier runs, handed back so each is calibrated only once
+const presetsFile = join(a.data, "presets.json");
+let presets = existsSync(presetsFile) ? parsePresets(readFileSync(presetsFile, "utf8")) : {};
+const learned: string[] = [];
 const browser = await chromium.launch({ channel: process.env.LENS_CHROME_CHANNEL || undefined, args: LAUNCH_ARGS });
 
 const recs = await collectAll(cams, t, seconds, {
@@ -54,7 +59,13 @@ const recs = await collectAll(cams, t, seconds, {
     const page = await browser.newPage();
     try {
       // the network on the runner's CPU analyses about real time; allow for a much slower runner
-      return await analyse(page, lens, cam.id, file, s, Math.min(25 * 60_000, (s / 0.15 + 120) * 1000));
+      // (an automatic calibration can play the recording twice)
+      const r = await analyse(page, lens, cam.id, file, s, Math.min(25 * 60_000, (2 * s / 0.15 + 120) * 1000), presets[cam.id] ? { [cam.id]: presets[cam.id] } : undefined);
+      if ("preset" in r && r.preset) {
+        const fresh = parsePresets(JSON.stringify({ [cam.id]: [r.preset] }))[cam.id]?.[0] as Preset | undefined;
+        if (fresh) { presets = addPreset(presets, cam.id, fresh); learned.push(cam.id); }
+      }
+      return r;
     } finally {
       await page.close();
     }
@@ -63,6 +74,11 @@ const recs = await collectAll(cams, t, seconds, {
 });
 await browser.close();
 rmSync(tmp, { recursive: true, force: true });
+mkdirSync(a.data, { recursive: true });
+if (learned.length) {
+  writeFileSync(presetsFile, JSON.stringify(presets) + "\n");
+  console.log(`learned a new view: ${learned.join(", ")}`);
+}
 
 // append to the day file, then rebuild the summary from every day on record
 const daysDir = join(a.data, "days");

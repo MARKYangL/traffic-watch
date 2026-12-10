@@ -48,6 +48,7 @@ const median = (v: number[]) => {
 
 export type Hour = {
   detector: "nn" | "classic" | null; // which Lens detector measured it (null: nothing measured)
+  calibration: "registry" | "auto" | null; // auto when any window in the hour used Lens's automatic calibration
   localHour: string; // "YYYY-MM-DD HH:00" in the cameras' time zone
   t: number; // first record's instant, for plotting
   p10: number | null;
@@ -88,6 +89,7 @@ export function groupHourly(recs: Rec[], tz = TZ): Hour[] {
       flags: [...new Set(ok.flatMap((r) => r.flags))],
       status: ok.length ? "ok" : (rs[0]!.reason ?? "error"),
       detector: ok.length ? (ok.at(-1)!.detector ?? "classic") : null, // records before the field: all classic
+      calibration: ok.length ? (ok.some((r) => r.calibration === "auto") ? "auto" : "registry") : null, // before the field: all registry
     };
   });
 }

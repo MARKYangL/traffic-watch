@@ -25,7 +25,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
   const latest = summary.cams[id]!.latest;
   const posted = latest?.postedMph ?? info?.postedMph ?? 65;
   const hours = recs ? groupHourly(recs) : [];
-  const avail: Avail = { ok: 0, moved: 0, error: 0, stream: 0 };
+  const avail: Avail = { ok: 0, moved: 0, calibrating: 0, error: 0, stream: 0 };
   for (const r of recs ?? []) avail[r.status === "ok" ? "ok" : (r.reason ?? "error")]++;
   const measured = hours.some((h) => h.p50 !== null);
 
@@ -61,7 +61,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
             <summary>{t.table}</summary>
             <div className="scroll">
               <table>
-                <thead><tr><th>{t.hour}</th><th>{t.status}</th><th>{t.p10}</th><th>{t.p50}</th><th>{t.p90}</th><th>{t.vehicles}</th><th>{t.speeding}</th><th>{t.seen}</th><th>{t.vph}</th><th>{t.flagsCol}</th><th>{t.detectorCol}</th></tr></thead>
+                <thead><tr><th>{t.hour}</th><th>{t.status}</th><th>{t.p10}</th><th>{t.p50}</th><th>{t.p90}</th><th>{t.vehicles}</th><th>{t.speeding}</th><th>{t.seen}</th><th>{t.vph}</th><th>{t.flagsCol}</th><th>{t.detectorCol}</th><th>{t.calibrationCol}</th></tr></thead>
                 <tbody>
                   {[...hours].reverse().map((h) => (
                     <tr key={h.localHour}>
@@ -74,6 +74,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
                       <td>{h.vehiclesPerHour ?? "–"}</td>
                       <td>{h.flags.map((f) => t.flagNames[f] ?? f).join(", ")}</td>
                       <td>{h.detector ? t.detectorNames[h.detector] : "–"}</td>
+                      <td>{h.calibration ? t.calibrationNames[h.calibration] : "–"}</td>
                     </tr>
                   ))}
                 </tbody>
