@@ -4,7 +4,7 @@
 
 每小时测量一次加州交通局（Caltrans）高速公路直播摄像头的车流量和车速。
 
-每小时，一个 GitHub Actions 任务把每个摄像头的公开直播录几分钟，然后在无头 Chrome 里交给 [Lens](https://github.com/MARKYangL/lens)（在浏览器里运行的交通摄像头）分析。Lens 检测并跟踪车辆，根据车道标线标定测出车速。最后只保留数字，由 GitHub Pages 上的静态看板展示。
+每小时，一个 GitHub Actions 任务把每个摄像头的公开直播录几分钟，然后在无头 Chrome 里交给 [Lens](https://github.com/MARKYangL/lens)（在浏览器里运行的交通摄像头）分析。Lens 用神经网络检测并跟踪车辆，根据车道标线标定测出车速。最后只保留数字，由 GitHub Pages 上的静态看板展示。
 
 **看板：https://markyangl.github.io/traffic-watch/**
 
