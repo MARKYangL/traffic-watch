@@ -10,4 +10,6 @@ mkdir -p "$out"
 cp -R "$dist/." "$out/"
 mkdir -p "$out/data"
 if [ -d "$data" ]; then cp -R "$data/." "$out/data/"; fi
+# Lens loads the learned camera views from here by default: always publish the file, empty at first
+[ -f "$out/data/presets.json" ] || echo '{}' > "$out/data/presets.json"
 echo "site: $(find "$out" -type f | wc -l) files, data: $(find "$out/data" -type f | wc -l)"
