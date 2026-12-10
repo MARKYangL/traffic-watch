@@ -53,7 +53,7 @@ try {
 
   ({ page, errors } = await open("?lang=zh#/methods"));
   await page.waitForSelector(".methods article");
-  check((await page.locator(".methods article").count()) === 6, "methods page in Chinese");
+  check((await page.locator(".methods article").count()) === 7, "methods page in Chinese");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/methods-zh.png`, fullPage: true });
   await page.close();
 

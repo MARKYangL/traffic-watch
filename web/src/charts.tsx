@@ -90,11 +90,16 @@ export function TrendChart({ hours, postedMph, t, lang, span }: { hours: Hour[];
   );
 }
 
-/** Sequential single-hue scale for speed on the dark surface: slow recedes, fast is bright. */
-const RAMP = ["#0f4a96", "#1b64be", "#257de0", "#519ced", "#84b9f3", "#b6d5f8"];
+/** Sequential single-hue blue scale for speed: slow recedes into the surface, fast stands out.
+ *  On a light surface that means light → dark; on a dark one, dark → light. */
+const RAMP_LIGHT = ["#DCEBFD", "#B3D4FB", "#7FB5F6", "#4A93EE", "#1F6FD6", "#0F4FA8"];
+const RAMP_DARK = ["#0f4a96", "#1b64be", "#257de0", "#519ced", "#84b9f3", "#b6d5f8"];
+const dark = () => typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
+const ramp = () => (dark() ? RAMP_DARK : RAMP_LIGHT);
 function rampColor(f: number) {
-  const i = Math.max(0, Math.min(RAMP.length - 1, Math.round(f * (RAMP.length - 1))));
-  return RAMP[i]!;
+  const r = ramp();
+  const i = Math.max(0, Math.min(r.length - 1, Math.round(f * (r.length - 1))));
+  return r[i]!;
 }
 
 /** Weekday x hour heatmap of median speed. */
@@ -123,7 +128,7 @@ export function Heatmap({ m, t }: { m: number[][]; t: Strings }) {
       </svg>
       <div className="heat-legend">
         <span>{vals.length ? Math.round(lo) : "–"} {t.mph}</span>
-        <span className="ramp" style={{ background: `linear-gradient(90deg, ${RAMP.join(",")})` }} />
+        <span className="ramp" style={{ background: `linear-gradient(90deg, ${ramp().join(",")})` }} />
         <span>{vals.length ? Math.round(hi) : "–"} {t.mph}</span>
         {hover && !Number.isNaN(hv) && <span className="heat-read"><b>{hv}</b> {t.mph} · {t.weekdays[hover[0]]} {String(hover[1]).padStart(2, "0")}:00</span>}
       </div>
@@ -134,10 +139,10 @@ export function Heatmap({ m, t }: { m: number[][]; t: Strings }) {
 export type Avail = { ok: number; moved: number; error: number; stream: number };
 // order chosen so neighbours stay distinguishable (validated: no adjacent pair below the floors)
 const AVAIL: { k: keyof Avail; color: string }[] = [
-  { k: "ok", color: "#0aac23" },
-  { k: "moved", color: "#fbb315" },
-  { k: "error", color: "#dc3c3d" },
-  { k: "stream", color: "#f18a59" },
+  { k: "ok", color: "#34C759" },
+  { k: "moved", color: "#FFCC00" },
+  { k: "error", color: "#FF3B30" },
+  { k: "stream", color: "#FF9500" },
 ];
 
 /** Tall segmented bar: share of windows measured and skipped by reason, with a legend. */
