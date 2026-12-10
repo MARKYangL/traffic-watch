@@ -47,7 +47,7 @@ This spike answers four questions before any real build: can the runner reach `w
 - [ ] **Step 2:** Add `spike.yml` with `workflow_dispatch` only, `ubuntu-latest`, Node 22, `npx playwright install chrome` if not present, and run `check.mjs` on `https://wzmedia.dot.ca.gov/D7/CCTV-301.stream/playlist.m3u8` for 60 s.
 - [ ] **Step 3:** Commit, push, run `gh workflow run spike.yml`, then `gh run watch`.
   Expected: the log shows the recorded duration (≥ 55 s), the decoded video size and an analysis rate R (media s / wall s).
-- [ ] **Step 4: Decide the run budget.** The run must finish in ≤ 40 min, so cameras × minutes ≤ 40 × R minus recording overhead. Write the chosen camera count and window length into the spec's section 11 ("留给实现者"). **Stop and report to the user** if the runner cannot reach Caltrans, Chrome cannot decode the file, or R × 40 < 10 minutes of media.
+- [ ] **Step 4: Decide the run budget.** The run must finish in ≤ 40 min, so cameras × minutes ≤ 40 × R minus recording overhead. Write the chosen camera count and window length into the spec's section 11 ("Left to the implementer"). **Stop and report to the user** if the runner cannot reach Caltrans, Chrome cannot decode the file, or R × 40 < 10 minutes of media.
 - [ ] **Step 5:** Delete `spike/` and `spike.yml`, and commit ("Remove feasibility spike").
 
 ### Task 2: Lens live helpers (pure functions)
@@ -127,7 +127,7 @@ This spike answers four questions before any real build: can the runner reach `w
 
 **Files:**
 - Delete: `hop/backend/`, `hop/infra/`, `hop/.github/workflows/deploy.yml` (rewritten in Task 7), and AWS-related devDependencies
-- Modify: `hop/package.json` (`name: "traffic-watch"`, workspaces `["collector", "web"]`, description), `hop/.github/workflows/ci.yml`, `hop/README.md` (rewrite skeleton: what it is, data source, method, limits; EN + 中文摘要)
+- Modify: `hop/package.json` (`name: "traffic-watch"`, workspaces `["collector", "web"]`, description), `hop/.github/workflows/ci.yml`, `hop/README.md` (rewrite skeleton: what it is, data source, method, limits; in English)
 - Create: `hop/collector/package.json`, `hop/collector/src/records.ts`, `hop/collector/test/records.test.ts`
 
 **Interfaces:**

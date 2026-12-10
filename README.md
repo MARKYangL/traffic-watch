@@ -43,10 +43,6 @@ Live streams from the California Department of Transportation's [Commercial Whol
 | `.github/workflows/deploy.yml` | Build the dashboard and publish it to Pages with the data |
 | `data` branch | `data/days/YYYY-MM-DD.json` and `data/summary.json`, appended by the hourly job |
 
-## 中文简介
-
-traffic-watch 每小时自动采集几路加州交通局（Caltrans）公开的高速公路直播摄像头。GitHub Actions 先把每路直播录几分钟，再交给 Lens（在浏览器里用 WebGL2 实现的交通摄像头）在无头 Chrome 里分析：检测和跟踪车辆，根据车道虚线标定测速。录像分析完立即删除，只保留统计数字（车流量、车速分位数、超速比例、行驶方向），也不识别车牌。数据提交到单独的 `data` 分支，看板是 GitHub Pages 上的静态页面（https://markyangl.github.io/traffic-watch/ ，中英双语），没有服务器，也没有任何公开的写入接口。看板包括每个摄像头的最新状态、7 天车速中位数、超速比例、估计车流量，每小时车速趋势、按星期与小时的热力图和可用性。夜间只能跟踪车灯，能测出的车速很少。
-
 ## License
 
 MIT © 2026 Yang Li
