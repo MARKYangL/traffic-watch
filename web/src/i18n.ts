@@ -54,7 +54,7 @@ const en = {
   windows: (n: number) => (n === 1 ? "1 window" : `${n} windows`),
   pt: "PT",
   methodsBody: [
-    ["What this is", "Every hour a GitHub Actions job records a few minutes of each calibrated Caltrans camera, analyses the recording with Lens in a headless browser, and publishes only the aggregate numbers: speed percentiles, counts and status. Nothing else is stored."],
+    ["What this is", "Every hour (GitHub runs scheduled jobs when it can, so some hours are skipped) a GitHub Actions job records a few minutes of each calibrated Caltrans camera, analyses the recording with Lens in a headless browser, and publishes only the aggregate numbers: speed percentiles, counts and status. Nothing else is stored."],
     ["Source", "Live CCTV streams from the California Department of Transportation (Caltrans) CWWP2 feeds. Caltrans does not endorse this project; streams are used as published and may be offline at any time."],
     ["Privacy", "No video, frames or images of vehicles are kept, and number plates are never read on live feeds. Each camera has a small grayscale reference thumbnail for each view it is calibrated in (160 pixels wide), used only to tell which view the camera shows."],
     ["How speed is measured", "Each camera is calibrated by hand from the lane markings (California: 12 ft dashes every 48 ft). Lens tracks vehicles through a measured zone and fits their speed from the time taken. In the Lens simulator, where the truth is known, speed error is about 1–2%."],
@@ -120,7 +120,7 @@ const zh: typeof en = {
   windows: (n: number) => `${n} 个时段`,
   pt: "太平洋时间",
   methodsBody: [
-    ["这是什么", "GitHub Actions 每小时录制每个已标定的 Caltrans 摄像头几分钟画面，用 Lens 在无头浏览器里分析，只发布汇总数字：车速百分位、计数和状态，其余一概不保存。"],
+    ["这是什么", "GitHub Actions 每小时（定时任务有空才跑，所以有些小时会跳过）录制每个已标定的 Caltrans 摄像头几分钟画面，用 Lens 在无头浏览器里分析，只发布汇总数字：车速百分位、计数和状态，其余一概不保存。"],
     ["数据来源", "加州交通局（Caltrans）CWWP2 公开的实时监控视频流。本项目与 Caltrans 无关，也未获其认可；视频流按原样使用，随时可能离线。"],
     ["隐私", "不保存任何视频、画面或车辆图像，实时视频中从不识别车牌。每个摄像头的每个已标定视角各有一张很小的灰度参考缩略图（160 像素宽），仅用于判断摄像头当前是哪个视角。"],
     ["车速怎么测", "每个摄像头都根据车道线手工标定（加州标准：每 48 英尺一段 12 英尺长的虚线）。Lens 跟踪车辆通过一段已知长度的区域，根据用时拟合车速。在已知真值的 Lens 模拟器里，车速误差约 1–2%。"],

@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Hourly traffic measurements from live Caltrans freeway cameras.
 
-Every hour a GitHub Actions job records a few minutes of each camera's public stream. It runs the recording through [Lens](https://github.com/MARKYangL/lens), the browser-based traffic camera, in headless Chrome. Lens detects and tracks vehicles with its neural network and measures their speed from a lane-marking calibration. Only the numbers are kept. A static dashboard on GitHub Pages shows them.
+Every hour (GitHub runs scheduled jobs when it can, so some hours are skipped) a GitHub Actions job records a few minutes of each camera's public stream. It runs the recording through [Lens](https://github.com/MARKYangL/lens), the browser-based traffic camera, in headless Chrome. Lens detects and tracks vehicles with its neural network and measures their speed from a lane-marking calibration. Only the numbers are kept. A static dashboard on GitHub Pages shows them.
 
 **Dashboard: https://markyangl.github.io/traffic-watch/**
 
