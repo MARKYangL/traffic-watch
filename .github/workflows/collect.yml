@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Collect even if the last collection is less than 40 minutes old
+        type: boolean
+        default: false
 
 concurrency:
   group: collect
@@ -45,8 +50,14 @@ jobs:
         env:
           LENS_CHROME_CHANNEL: chrome
           GITHUB_TOKEN: ${{ github.token }}
-        # a second trigger in the same hour (external plus GitHub's schedule) skips itself
-        run: node collector/dist/main.js --data databranch/data --seconds 180 --skip-if-recent 40
+          FORCE: ${{ inputs.force == true }}
+        # a second trigger in the same hour (external plus GitHub's schedule) skips itself, unless forced
+        run: |
+          if [ "$FORCE" = true ]; then
+            node collector/dist/main.js --data databranch/data --seconds 180
+          else
+            node collector/dist/main.js --data databranch/data --seconds 180 --skip-if-recent 40
+          fi
       - name: commit to data
         working-directory: databranch
         run: |
