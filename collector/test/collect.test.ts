@@ -39,3 +39,17 @@ test("a recording shorter than the window is analysed only up to its length", as
   });
   expect(asked).toBeLessThanOrEqual(160);
 });
+
+test("a failed analysis says why in the run's log", async () => {
+  const lines: string[] = [];
+  const log = console.log;
+  console.log = (...a: unknown[]) => { lines.push(a.join(" ")); };
+  try {
+    await collectAll([cams[0]!], t, 180, {
+      record: async () => ({ ok: true, seconds: 195, file: "/tmp/a.mp4" }),
+      analyse: async () => { throw new Error("playback stalled on a after 20 of 180 s"); },
+      remove: () => {},
+    });
+  } finally { console.log = log; }
+  expect(lines.join("\n")).toContain("a: analysis failed: playback stalled on a after 20 of 180 s");
+});

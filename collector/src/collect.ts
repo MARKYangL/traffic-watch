@@ -21,7 +21,8 @@ export async function collectAll(cams: Camera[], t: Date, seconds: number, deps:
     try {
       const r = await deps.analyse(cam, rec.file, Math.min(seconds, rec.seconds - WARMUP_S / 2));
       out.push("moved" in r ? makeRecord(cam, t, null, { reason: "moved" }) : "calibrating" in r ? makeRecord(cam, t, null, { reason: "calibrating" }) : makeRecord(cam, t, r));
-    } catch {
+    } catch (e) {
+      console.log(`${cam.id}: analysis failed: ${e instanceof Error ? e.message : String(e)}`);
       out.push(makeRecord(cam, t, null, { reason: "error" }));
     } finally {
       deps.remove(rec.file); // nothing of the video is kept
