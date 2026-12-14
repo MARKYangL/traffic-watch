@@ -64,6 +64,7 @@ const en = {
     ["Skipped windows", "A window is skipped, never guessed, when the stream is offline, when the camera has been turned to a view that could not be calibrated automatically, when the window ended while a new view was still being calibrated, or when analysis fails. Windows with fewer than three measured vehicles, or a median more than 25 mph from the limit, are flagged: their vehicles are counted, but their speeds stay out of the medians, the trend and the heatmap. The table lists every window with its flags."],
   ] as [string, string][],
   footer: "Data: Caltrans CWWP2 · Analysis: Lens · GitHub Actions · GitHub Pages",
+  weekly: "Weekly report ↗",
 };
 
 const zh: typeof en = {
@@ -130,6 +131,7 @@ const zh: typeof en = {
     ["跳过的时段", "视频流离线、摄像头转到了无法自动标定的视角、新视角还没标定完时段就结束了、或分析失败时，该时段直接跳过，绝不估算。测出的车辆不足 3 辆，或中位数与限速相差超过 25 mph 的时段会被标记：车辆照常计数，但车速不计入中位数、趋势图和热力图。表格里列出每个时段及其标记。"],
   ],
   footer: "数据：Caltrans CWWP2 · 分析：Lens · GitHub Actions · GitHub Pages",
+  weekly: "每周报告 ↗",
 };
 
 export const STRINGS = { en, zh };

@@ -10,6 +10,8 @@
 
 想用中文或英文直接问这些数据，可以用 [Traffic Ask](https://markyangl.github.io/traffic-ask/)（[源代码](https://github.com/MARKYangL/traffic-ask)）：AI 模型通过固定的数据查询来回答。
 
+每个摄像头的每周汇总（典型车速、工作日与周末对比、最繁忙的时段、与上周相比）由 [Traffic Insights](https://markyangl.github.io/traffic-insights/)（[源代码](https://github.com/MARKYangL/traffic-insights)）用 Python 计算；看板页脚有它的链接。
+
 看板上每个摄像头一张卡片（最新状态、7 天车速中位数、超速比例、估计每小时车流量）。每个摄像头有自己的页面：每小时车速趋势（中位数和第 10–90 百分位区间）、按星期和小时的热力图，以及可用率。「方法与局限」页说明了局限。看板是中英双语的。
 
 目前有一个已标定的摄像头（洛杉矶 I-105 与 Sepulveda Blvd 交叉口）；其他摄像头在白天完成标定后陆续加入。

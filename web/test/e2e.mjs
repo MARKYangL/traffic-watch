@@ -36,6 +36,7 @@ try {
   check((await page.locator(".cam h2").textContent()) === "I-105 at Sepulveda Blvd", "card is named from the Lens registry");
   check(/\d/.test(await page.locator(".tiles dd").first().textContent()), "card shows a median speed");
   check(/4 of \d+ measured windows/.test(await page.locator(".cam").textContent()), "card states the share of automatically calibrated windows");
+  check((await page.locator('footer a[href="https://markyangl.github.io/traffic-insights/"]').textContent()) === "Weekly report ↗", "footer links to the weekly report");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/home.png`, fullPage: true });
   await page.click("text=Trends");
   await page.waitForSelector("path.series");
@@ -57,6 +58,7 @@ try {
   ({ page, errors } = await open("?lang=zh#/methods"));
   await page.waitForSelector(".methods article");
   check((await page.locator(".methods article").count()) === 8, "methods page in Chinese");
+  check((await page.locator("footer a").first().textContent()) === "每周报告 ↗", "footer link in Chinese");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/methods-zh.png`, fullPage: true });
   await page.close();
 

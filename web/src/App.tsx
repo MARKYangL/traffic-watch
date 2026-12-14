@@ -81,7 +81,9 @@ export default function App() {
         {body}
       </main>
       <footer className="foot">
-        <span>{t.footer}</span>
+        <span>
+          {t.footer} · <a href="https://markyangl.github.io/traffic-insights/" target="_blank" rel="noopener">{t.weekly}</a>
+        </span>
         {summary?.engineVersion && summary.engineVersion !== "unknown" && <span className="mono">lens@{summary.engineVersion.slice(0, 7)}</span>}
       </footer>
     </>
