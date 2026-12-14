@@ -8,6 +8,8 @@ Every hour (GitHub runs scheduled jobs when it can, so some hours are skipped) a
 
 **Dashboard: https://markyangl.github.io/traffic-watch/**
 
+To ask questions about the data in plain English or Chinese, see [Traffic Ask](https://markyangl.github.io/traffic-ask/) ([source](https://github.com/MARKYangL/traffic-ask)): an AI model answers from typed queries over these records.
+
 The dashboard has a card per camera (latest status, 7-day median speed, share over the limit, estimated vehicles per hour). Each camera has its own page with an hourly speed trend (median and the 10th–90th percentile band), a weekday × hour heatmap and availability. A Methods page sets out the limits. It is bilingual (English and Chinese).
 
 Started with one calibrated camera (I-105 at Sepulveda Blvd, Los Angeles); more are added as they are calibrated in daylight.
