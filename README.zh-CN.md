@@ -4,7 +4,7 @@
 
 每小时测量一次加州交通局（Caltrans）高速公路直播摄像头的车流量和车速。
 
-每小时（GitHub 的定时任务有空才跑，所以有些小时会跳过），一个 GitHub Actions 任务把每个摄像头的公开直播录几分钟，然后在无头 Chrome 里交给 [Lens](https://github.com/MARKYangL/lens)（在浏览器里运行的交通摄像头）分析。Lens 用神经网络检测并跟踪车辆，根据车道标线标定测出车速。最后只保留数字，由 GitHub Pages 上的静态看板展示。
+每小时第 17 分钟，一个 GitHub Actions 任务把每个摄像头的公开直播录几分钟，然后在无头 Chrome 里交给 [Lens](https://github.com/MARKYangL/lens)（在浏览器里运行的交通摄像头）分析。Lens 用神经网络检测并跟踪车辆，根据车道标线标定测出车速。最后只保留数字，由 GitHub Pages 上的静态看板展示。
 
 **看板：https://markyangl.github.io/traffic-watch/**
 
@@ -45,9 +45,20 @@
 |---|---|
 | `collector/` | 录制直播、在 Chrome 里驱动 Lens、写入每日文件和汇总（TypeScript，vitest） |
 | `web/` | 看板（React、Vite、手写 SVG 图表）；`npm run e2e -w web` 用测试数据检查构建出的网站 |
-| `.github/workflows/collect.yml` | 每小时第 17 分钟：录制、分析、提交到 `data`、重新发布 |
+| `.github/workflows/collect.yml` | 每小时第 17 分钟由外部定时服务触发（见下文）：录制、分析、提交到 `data`、重新发布 |
 | `.github/workflows/deploy.yml` | 构建看板，连同数据发布到 Pages |
 | `data` 分支 | `data/days/YYYY-MM-DD.json` 和 `data/summary.json`，由每小时的任务追加；`data/presets.json`，Lens 自己标定过的视角 |
+
+## 每小时触发
+
+GitHub 自带的 `schedule` 只在 GitHub 有空时才运行，之前大部分小时都被跳过了，所以改由外部定时服务通过工作流的 `workflow_dispatch` 来启动采集。原来的定时任务保留作为备用；如果一次运行发现上次采集不到 40 分钟，就自动跳过，同一个小时不会记录两次。设置方法：
+
+1. **一个只能启动这个工作流的 token。** GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token。Repository access 选 **Only select repositories** > `traffic-watch`。Permissions 只给 **Actions: Read and write**，其他都不要。有效期选最长的，并记下到期日：token 过期后触发就会停止。
+2. **定时服务。** 在 [cron-job.org](https://cron-job.org)（免费）新建一个任务：
+   - URL：`https://api.github.com/repos/MARKYangL/traffic-watch/actions/workflows/collect.yml/dispatches`
+   - 时间：每小时第 17 分钟
+   - Advanced > Request method 选 **POST**；请求头 `Authorization: Bearer <你的 token>`、`Accept: application/vnd.github+json`、`X-GitHub-Api-Version: 2022-11-28`；请求体 `{"ref":"main"}`
+3. **检查。** 点 "Test run" 应该返回 HTTP 204，Actions 里会出现一次 `collect` 运行。
 
 ## 许可证
 

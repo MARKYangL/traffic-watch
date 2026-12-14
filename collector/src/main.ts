@@ -8,6 +8,7 @@ import { collectAll, WARMUP_S } from "./collect.js";
 import { appendRecord, buildSummary, dayKey, type Camera, type Rec } from "./records.js";
 import { addPreset, parsePresets, type Preset } from "./presets.js";
 import { analyse, LAUNCH_ARGS } from "./run.js";
+import { collectedRecently } from "./recent.js";
 import { recordStream } from "./stream.js";
 
 const { values: a } = parseArgs({
@@ -17,9 +18,17 @@ const { values: a } = parseArgs({
     registry: { type: "string" }, // cameras.json path or URL (default: the deployed Lens's)
     cams: { type: "string" },
     seconds: { type: "string", default: "180" },
+    "skip-if-recent": { type: "string" }, // minutes: skip when the last collection is newer than this
   },
 });
 if (!a.data) throw new Error("--data <dir> is required");
+if (a["skip-if-recent"]) {
+  const file = join(a.data, "summary.json");
+  if (collectedRecently(existsSync(file) ? readFileSync(file, "utf8") : null, new Date(), Number(a["skip-if-recent"]))) {
+    console.log(`collected less than ${a["skip-if-recent"]} minutes ago: skipping this run`);
+    process.exit(0);
+  }
+}
 const seconds = Number(a.seconds);
 const lens = a.lens!.replace(/\/$/, "");
 

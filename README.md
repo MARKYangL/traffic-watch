@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Hourly traffic measurements from live Caltrans freeway cameras.
 
-Every hour (GitHub runs scheduled jobs when it can, so some hours are skipped) a GitHub Actions job records a few minutes of each camera's public stream. It runs the recording through [Lens](https://github.com/MARKYangL/lens), the browser-based traffic camera, in headless Chrome. Lens detects and tracks vehicles with its neural network and measures their speed from a lane-marking calibration. Only the numbers are kept. A static dashboard on GitHub Pages shows them.
+Every hour, at :17, a GitHub Actions job records a few minutes of each camera's public stream. It runs the recording through [Lens](https://github.com/MARKYangL/lens), the browser-based traffic camera, in headless Chrome. Lens detects and tracks vehicles with its neural network and measures their speed from a lane-marking calibration. Only the numbers are kept. A static dashboard on GitHub Pages shows them.
 
 **Dashboard: https://markyangl.github.io/traffic-watch/**
 
@@ -45,9 +45,20 @@ Live streams from the California Department of Transportation's [Commercial Whol
 |---|---|
 | `collector/` | Records streams, drives Lens in Chrome, writes day files and a summary (TypeScript, vitest) |
 | `web/` | Dashboard (React, Vite, hand-drawn SVG charts); `npm run e2e -w web` checks the built site against fixture data |
-| `.github/workflows/collect.yml` | Hourly at :17: record, analyse, commit to `data`, republish |
+| `.github/workflows/collect.yml` | Hourly at :17, started by an external scheduler (see below): record, analyse, commit to `data`, republish |
 | `.github/workflows/deploy.yml` | Build the dashboard and publish it to Pages with the data |
 | `data` branch | `data/days/YYYY-MM-DD.json` and `data/summary.json`, appended by the hourly job; `data/presets.json`, the views Lens has calibrated by itself |
+
+## Hourly trigger
+
+GitHub's own `schedule` runs only when GitHub has capacity and skipped most hours, so an external scheduler starts the collection instead, through the workflow's `workflow_dispatch`. The schedule stays as a fallback; a run that finds a collection less than 40 minutes old skips itself, so an hour is never recorded twice. Setting it up:
+
+1. **A token that can only start this workflow.** GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token. Repository access: **Only select repositories** > `traffic-watch`. Permissions: **Actions: Read and write** (nothing else). Choose the longest expiry and note the date: the trigger stops when the token expires.
+2. **The scheduler.** At [cron-job.org](https://cron-job.org) (free), create a job:
+   - URL: `https://api.github.com/repos/MARKYangL/traffic-watch/actions/workflows/collect.yml/dispatches`
+   - Schedule: every hour at minute 17
+   - Advanced > Request method **POST**; headers `Authorization: Bearer <the token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`; request body `{"ref":"main"}`
+3. **Check.** "Test run" should answer HTTP 204, and a `collect` run appears under Actions.
 
 ## License
 
