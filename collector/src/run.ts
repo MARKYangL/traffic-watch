@@ -1,7 +1,7 @@
 // Drives the deployed Lens traffic page over one recording and reads back its numbers.
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
-import type { Page } from "playwright";
+import type { Page, Route } from "playwright";
 import type { Calibration, Detector, LiveResult } from "./records.js";
 
 /** Software WebGL (runners have no GPU) and autoplay without a user gesture. */
@@ -20,6 +20,22 @@ type Outcome = LiveResult | { moved: true } | { calibrating: true };
  * (WebAssembly SIMD), on every core when the page is cross-origin isolated (see isolated()).
  */
 export const DETECTOR: Detector = "nn";
+
+/**
+ * Serves a Lens file with isolated() headers. The page is closed as soon as a window is decided (a
+ * moved camera takes seconds), possibly while Lens still downloads a file such as its 4 MB network:
+ * that request then fails with the page gone, which must not end the whole run.
+ */
+export async function forwardIsolated(route: Route): Promise<void> {
+  try {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, headers: isolated(res.headers()) });
+  } catch {
+    // the page or its request is gone (nothing left to serve); if the page is still there, the
+    // request fails as a network error instead of hanging unanswered
+    await route.abort().catch(() => {});
+  }
+}
 
 /** A Lens response's headers, plus the two that make the page cross-origin isolated: shared memory
  * for its CPU network's worker threads. GitHub Pages cannot send them, so the collector adds them. */
@@ -45,10 +61,7 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
   const body = readFileSync(filePath);
   const name = `__recording${extname(filePath)}`;
   const type = extname(filePath) === ".webm" ? "video/webm" : "video/mp4";
-  await page.route(`${lensBase}/**`, async (route) => {
-    const res = await route.fetch();
-    await route.fulfill({ response: res, headers: isolated(res.headers()) });
-  });
+  await page.route(`${lensBase}/**`, forwardIsolated);
   // registered last, so it wins over the route above for the recording's path
   await page.route(`**/${name}`, (route) => route.fulfill({ status: 200, contentType: type, body }));
   const presetsName = presets ? "__presets.json" : undefined;

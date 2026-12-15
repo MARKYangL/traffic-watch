@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { finishWindow, lensUrl, DETECTOR, isolated } from "../src/run.js";
+import { finishWindow, lensUrl, DETECTOR, isolated, forwardIsolated } from "../src/run.js";
 
 const snap = (mediaSeconds: number) => ({ mediaSeconds, time: 195, moved: { ever: false, value: false }, tracks: 5, speeds: [30], towards: 3, away: 2, detector: "nn", calibration: "registry", calibratedAt: 0, preset: null });
 
@@ -53,5 +53,27 @@ describe("isolated", () => {
   test("adds the headers that let Lens's CPU network use every core, keeping the others", () => {
     const h = isolated({ "content-type": "text/html", "cross-origin-opener-policy": "unsafe-none" });
     expect(h).toEqual({ "content-type": "text/html", "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp" });
+  });
+});
+
+describe("forwardIsolated", () => {
+  test("serves the Lens response with the isolation headers", async () => {
+    const calls: unknown[] = [];
+    const route = { fetch: async () => ({ headers: () => ({ "content-type": "text/html" }) }), fulfill: async (o: unknown) => { calls.push(o); } };
+    await forwardIsolated(route as never);
+    expect(calls).toHaveLength(1);
+    expect((calls[0] as { headers: Record<string, string> }).headers["cross-origin-opener-policy"]).toBe("same-origin");
+  });
+  test("a page closed while a file is still downloading does not crash the run", async () => {
+    // the collector closes a page as soon as a window is decided (a moved camera takes seconds),
+    // while Lens may still be fetching its 4 MB network: that fetch then fails with the page gone
+    const route = { fetch: async () => { throw new Error("route.fetch: Request context disposed."); }, fulfill: async () => {}, abort: async () => { throw new Error("Target closed"); } };
+    await expect(forwardIsolated(route as never)).resolves.toBeUndefined();
+  });
+  test("a download that fails while the page is open is aborted, not left hanging", async () => {
+    let aborted = false;
+    const route = { fetch: async () => { throw new Error("net::ERR_CONNECTION_RESET"); }, fulfill: async () => {}, abort: async () => { aborted = true; } };
+    await forwardIsolated(route as never);
+    expect(aborted).toBe(true);
   });
 });
