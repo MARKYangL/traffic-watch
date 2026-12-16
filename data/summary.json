@@ -1,6 +1,6 @@
 {
- "engineVersion": "18dc703cc45522652205f380d7f71ba9ca752021",
- "updated": "2026-12-16T18:31:00.000Z",
+ "engineVersion": "7bb4be8a4dbdd88f4dbfded4ae957e8816e2a404",
+ "updated": "2026-12-16T19:15:00.000Z",
  "days": [
   "2026-12-09",
   "2026-12-10",
@@ -14,7 +14,7 @@
  "cams": {
   "d7-301": {
    "latest": {
-    "t": "2026-12-16T18:31:00.000Z",
+    "t": "2026-12-16T19:15:00.000Z",
     "cam": "d7-301",
     "postedMph": 65,
     "thresholdMph": 75,
@@ -32,11 +32,11 @@
     "calibration": null
    },
    "last7": {
-    "samples": 75,
+    "samples": 76,
     "ok": 44,
     "skipped": {
      "stream": 2,
-     "moved": 14,
+     "moved": 15,
      "error": 13,
      "calibrating": 2
     },
@@ -46,11 +46,11 @@
     "speedingShare": 0.008141901715615005
    },
    "last30": {
-    "samples": 81,
+    "samples": 82,
     "ok": 47,
     "skipped": {
      "stream": 4,
-     "moved": 15,
+     "moved": 16,
      "error": 13,
      "calibrating": 2
     },
