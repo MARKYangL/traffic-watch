@@ -137,13 +137,18 @@ const zh: typeof en = {
 export const STRINGS = { en, zh };
 export type Strings = typeof en;
 
-const KEY = "traffic-watch-lang";
+// One language across the owner's sites on markyangl.github.io (personal site, Lens, Traffic Watch,
+// Traffic Ask, Traffic Insights): they share this origin's storage, so a choice made on any of them
+// holds on all. The old key of this dashboard is still read once, as a fallback.
+const KEY = "lang", OLD_KEY = "traffic-watch-lang";
 export function detectLang(): Lang {
   const q = new URLSearchParams(location.search).get("lang");
   if (q === "en" || q === "zh") return q;
   try {
-    const s = localStorage.getItem(KEY);
-    if (s === "en" || s === "zh") return s;
+    for (const k of [KEY, OLD_KEY]) {
+      const s = localStorage.getItem(k);
+      if (s === "en" || s === "zh") return s;
+    }
   } catch {}
   return (navigator.languages?.[0] ?? navigator.language ?? "").toLowerCase().startsWith("zh") ? "zh" : "en";
 }

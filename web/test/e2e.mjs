@@ -72,6 +72,22 @@ try {
   await page.waitForSelector(".notice");
   check(/Could not load/.test(await page.locator(".notice").textContent()), "failed fetch: inline error");
   await page.close();
+
+  // one language across the owner's sites on this domain: a choice saved by any of them (key "lang")
+  // wins over the device language, and switching here saves it for the others
+  {
+    const ctx = await browser.newContext({ locale: "zh-CN", viewport: { width: 1100, height: 900 } });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("lang", "en"); sessionStorage.setItem("seeded", "1"); } });
+    await ctx.route("**/traffic-watch/data/**", (r) => r.fulfill({ status: 404, body: "" }));
+    await ctx.route("**/lens/cameras.json", (r) => r.fulfill({ json: { cameras: [] } }));
+    const p = await ctx.newPage();
+    await p.goto(ROOT);
+    await p.waitForSelector(".notice");
+    check(/No data yet/.test(await p.locator(".notice").textContent()), "a Chinese device that chose English on another of the sites gets English");
+    await p.click("text=中");
+    check((await p.evaluate(() => localStorage.getItem("lang"))) === "zh", "switching language saves it under the shared key");
+    await ctx.close();
+  }
   await browser.close();
 } finally {
   server.kill();
