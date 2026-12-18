@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 50
     permissions:
       contents: write
+    outputs:
+      collected: ${{ steps.gate.outputs.recent != 'true' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -36,29 +38,39 @@ jobs:
             git worktree add --orphan -b data databranch
           fi
           mkdir -p databranch/data
+      - name: duplicate trigger?
+        id: gate
+        env:
+          FORCE: ${{ inputs.force == true }}
+        # a second trigger within 40 minutes (the external scheduler plus GitHub's own schedule) ends
+        # here, in seconds: nothing is set up, collected or published. A forced run always collects.
+        run: |
+          recent=false
+          if [ "$FORCE" != true ]; then recent=$(scripts/collected-recently.sh databranch/data/summary.json 40); fi
+          echo "recent=$recent" >> "$GITHUB_OUTPUT"
+          if [ "$recent" = true ]; then echo "collected less than 40 minutes ago: skipping this run"; fi
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        if: steps.gate.outputs.recent != 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.gate.outputs.recent != 'true'
       - name: browser and ffmpeg
+        if: steps.gate.outputs.recent != 'true'
         run: |
           google-chrome --version || npx playwright install --with-deps chrome
           command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
       - run: npm run build -w collector
+        if: steps.gate.outputs.recent != 'true'
       - name: collect
+        if: steps.gate.outputs.recent != 'true'
         env:
           LENS_CHROME_CHANNEL: chrome
           GITHUB_TOKEN: ${{ github.token }}
-          FORCE: ${{ inputs.force == true }}
-        # a second trigger in the same hour (external plus GitHub's schedule) skips itself, unless forced
-        run: |
-          if [ "$FORCE" = true ]; then
-            node collector/dist/main.js --data databranch/data --seconds 180
-          else
-            node collector/dist/main.js --data databranch/data --seconds 180 --skip-if-recent 40
-          fi
+        run: node collector/dist/main.js --data databranch/data --seconds 180
       - name: commit to data
+        if: steps.gate.outputs.recent != 'true'
         working-directory: databranch
         run: |
           git add data
@@ -74,6 +86,7 @@ jobs:
 
   deploy:
     needs: collect
+    if: needs.collect.outputs.collected == 'true' # a skipped run has nothing new to publish
     permissions:
       pages: write
       id-token: write

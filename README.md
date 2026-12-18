@@ -53,7 +53,7 @@ Live streams from the California Department of Transportation's [Commercial Whol
 
 ## Hourly trigger
 
-GitHub's own `schedule` runs only when GitHub has capacity and skipped most hours, so an external scheduler starts the collection instead, through the workflow's `workflow_dispatch`. The schedule stays as a fallback; a run that finds a collection less than 40 minutes old skips itself, so an hour is never recorded twice. Setting it up:
+GitHub's own `schedule` runs only when GitHub has capacity and skipped most hours, so an external scheduler starts the collection instead, through the workflow's `workflow_dispatch`. The schedule stays as a fallback; a run that finds a collection less than 40 minutes old stops at its first step ([`scripts/collected-recently.sh`](scripts/collected-recently.sh)), within seconds and before anything is installed, and publishes nothing, so an hour is never recorded twice and a duplicate trigger costs almost nothing. Setting it up:
 
 1. **A token that can only start this workflow.** GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token. Repository access: **Only select repositories** > `traffic-watch`. Permissions: **Actions: Read and write** (nothing else). Choose the longest expiry and note the date: the trigger stops when the token expires.
 2. **The scheduler.** At [cron-job.org](https://cron-job.org) (free), create a job:

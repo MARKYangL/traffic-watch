@@ -53,7 +53,7 @@
 
 ## 每小时触发
 
-GitHub 自带的 `schedule` 只在 GitHub 有空时才运行，之前大部分小时都被跳过了，所以改由外部定时服务通过工作流的 `workflow_dispatch` 来启动采集。原来的定时任务保留作为备用；如果一次运行发现上次采集不到 40 分钟，就自动跳过，同一个小时不会记录两次。设置方法：
+GitHub 自带的 `schedule` 只在 GitHub 有空时才运行，之前大部分小时都被跳过了，所以改由外部定时服务通过工作流的 `workflow_dispatch` 来启动采集。原来的定时任务保留作为备用；如果一次运行发现上次采集不到 40 分钟，就在第一步（[`scripts/collected-recently.sh`](scripts/collected-recently.sh)）停下：几秒钟内结束，不安装任何东西，也不重新发布网站。所以同一个小时不会记录两次，重复触发几乎没有开销。设置方法：
 
 1. **一个只能启动这个工作流的 token。** GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token。Repository access 选 **Only select repositories** > `traffic-watch`。Permissions 只给 **Actions: Read and write**，其他都不要。有效期选最长的，并记下到期日：token 过期后触发就会停止。
 2. **定时服务。** 在 [cron-job.org](https://cron-job.org)（免费）新建一个任务：
