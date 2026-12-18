@@ -8,7 +8,7 @@ export const WARMUP_S = 15; // recorded on top of the window: Lens's background 
 export type Recorded = { ok: boolean; seconds: number; file?: string; reason?: "stream" };
 export type CollectDeps = {
   record: (cam: Camera) => Promise<Recorded>;
-  analyse: (cam: Camera, file: string, seconds: number) => Promise<LiveResult | { moved: true } | { calibrating: true }>;
+  analyse: (cam: Camera, file: string, seconds: number) => Promise<LiveResult | { moved: true; detail?: string } | { calibrating: true }>;
   remove: (file: string) => void;
 };
 
@@ -20,6 +20,7 @@ export async function collectAll(cams: Camera[], t: Date, seconds: number, deps:
     if (!rec.ok || !rec.file) { out.push(makeRecord(cam, t, null, { reason: "stream" })); continue; }
     try {
       const r = await deps.analyse(cam, rec.file, Math.min(seconds, rec.seconds - WARMUP_S / 2));
+      if ("moved" in r && r.detail) console.log(`${cam.id}: ${r.detail}`);
       out.push("moved" in r ? makeRecord(cam, t, null, { reason: "moved" }) : "calibrating" in r ? makeRecord(cam, t, null, { reason: "calibrating" }) : makeRecord(cam, t, r));
     } catch (e) {
       console.log(`${cam.id}: analysis failed: ${e instanceof Error ? e.message : String(e)}`);

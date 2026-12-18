@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { finishWindow, lensUrl, DETECTOR, isolated, forwardIsolated } from "../src/run.js";
+import { finishWindow, lensUrl, DETECTOR, isolated, forwardIsolated, viewDetail } from "../src/run.js";
 
 const snap = (mediaSeconds: number) => ({ mediaSeconds, time: 195, moved: { ever: false, value: false }, tracks: 5, speeds: [30], towards: 3, away: 2, detector: "nn", calibration: "registry", calibratedAt: 0, preset: null });
 
@@ -75,5 +75,19 @@ describe("forwardIsolated", () => {
     const route = { fetch: async () => { throw new Error("net::ERR_CONNECTION_RESET"); }, fulfill: async () => {}, abort: async () => { aborted = true; } };
     await forwardIsolated(route as never);
     expect(aborted).toBe(true);
+  });
+});
+
+describe("what the log says about a window that was not measured", () => {
+  test("a moved window carries the view check's numbers", () => {
+    const final = { ever: true, value: true, reason: "scene", at: { score: 0.312, scale: 1, dx: 4, dy: 0 } };
+    expect(finishWindow("c", snap(180), 180, final)).toEqual({ moved: true, detail: "view check: best alignment 0.31 at scale 1, shift (4, 0) px of 160" });
+    expect(viewDetail({ ever: true, value: true, reason: "size" })).toBe("view check: size");
+    expect(viewDetail({ ever: true, value: true })).toBeUndefined();
+  });
+  test("a window measured by the wrong detector says why the network was not used", () => {
+    const s = { ...snap(180), detector: "classic", detectorNote: "Failed to fetch" };
+    expect(() => finishWindow("c", s, 180, { ever: false, value: false })).toThrow("Lens used the classic detector on c, not nn (Failed to fetch)");
+    expect(() => finishWindow("c", { ...snap(180), detector: "classic" }, 180, { ever: false, value: false })).toThrow(/not nn$/);
   });
 });

@@ -53,3 +53,19 @@ test("a failed analysis says why in the run's log", async () => {
   } finally { console.log = log; }
   expect(lines.join("\n")).toContain("a: analysis failed: playback stalled on a after 20 of 180 s");
 });
+
+test("a moved window says what the view check saw in the run's log", async () => {
+  const lines: string[] = [];
+  const log = console.log;
+  console.log = (...a: unknown[]) => { lines.push(a.join(" ")); };
+  let recs;
+  try {
+    recs = await collectAll([cams[0]!], t, 180, {
+      record: async () => ({ ok: true, seconds: 195, file: "/tmp/a.mp4" }),
+      analyse: async () => ({ moved: true as const, detail: "view check: best alignment 0.31 at scale 1, shift (4, 0) px of 160" }),
+      remove: () => {},
+    });
+  } finally { console.log = log; }
+  expect(lines.join("\n")).toContain("a: view check: best alignment 0.31 at scale 1, shift (4, 0) px of 160");
+  expect(recs[0]).toMatchObject({ status: "skipped", reason: "moved" });
+});

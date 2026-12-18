@@ -7,11 +7,20 @@ import type { Calibration, Detector, LiveResult } from "./records.js";
 /** Software WebGL (runners have no GPU) and autoplay without a user gesture. */
 export const LAUNCH_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"];
 
+/** Lens's view check as published: whether the camera is off its known views, and what the check saw. */
+export type Moved = { ever: boolean; value: boolean; reason?: string | null; at?: { score: number; scale: number; dx: number; dy: number } | null };
 export type Snapshot = {
-  mediaSeconds: number; time: number; moved: { ever: boolean; value: boolean }; tracks: number; speeds: number[]; towards: number; away: number; detector: string | null;
-  calibration: string | null; calibratedAt: number; preset: unknown;
+  mediaSeconds: number; time: number; moved: Moved; tracks: number; speeds: number[]; towards: number; away: number; detector: string | null;
+  detectorNote?: string | null; calibration: string | null; calibratedAt: number; preset: unknown;
 } | null;
-type Outcome = LiveResult | { moved: true } | { calibrating: true };
+type Outcome = LiveResult | { moved: true; detail?: string } | { calibrating: true };
+
+/** For the run log: what the view check saw when it called the camera moved (nothing of the picture). */
+export function viewDetail(m: Moved): string | undefined {
+  if (m.at) return `view check: best alignment ${m.at.score.toFixed(2)} at scale ${m.at.scale}, shift (${m.at.dx}, ${m.at.dy}) px of 160`;
+  return m.reason ? `view check: ${m.reason}` : undefined;
+}
+const movedOutcome = (m: Moved): Outcome => { const detail = viewDetail(m); return detail ? { moved: true, detail } : { moved: true }; };
 
 /**
  * The detector Lens is asked to use: its neural network. Named rather than left to Lens, which falls
@@ -75,11 +84,11 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
       const t = (window as any).__traffic;
       if (!t || t.mode !== "live") return null;
       return { mediaSeconds: t.mediaSeconds, time: t.time, moved: t.moved, tracks: t.stats.tracks, speeds: t.vehicles().map((v: any) => v.speed), towards: t.stats.towards, away: t.stats.away, detector: t.detector ?? null,
-        calibration: t.calibration ?? null, calibratedAt: t.calibratedAt ?? 0, preset: t.preset ?? null };
+        detectorNote: t.detectorNote ?? null, calibration: t.calibration ?? null, calibratedAt: t.calibratedAt ?? 0, preset: t.preset ?? null };
     });
     if (!s) continue;
     // off a known view and not calibrating it: nothing this window can measure
-    if (s.moved.value && s.calibration !== "calibrating") return { moved: true };
+    if (s.moved.value && s.calibration !== "calibrating") return movedOutcome(s.moved);
     last = s;
     if (s.time !== lastTime) { lastTime = s.time; lastAdvance = Date.now(); }
     if (s.mediaSeconds >= mediaSeconds) break;
@@ -95,14 +104,14 @@ export async function analyse(page: Page, lensBase: string, camId: string, fileP
 export const MIN_ANALYSED = 0.8;
 
 /** The record's numbers from the last snapshot, the window asked for and the final view check. */
-export function finishWindow(camId: string, last: Snapshot, mediaSeconds: number, final: { ever: boolean; value: boolean } | null): Outcome {
+export function finishWindow(camId: string, last: Snapshot, mediaSeconds: number, final: Moved | null): Outcome {
   if (!last) throw new Error(`Lens never started on ${camId}`);
   if (last.calibration === "calibrating") return { calibrating: true };
-  if (final?.value) return { moved: true };
+  if (final?.value) return movedOutcome(final);
   // measuring started when the view's calibration did: an automatic one leaves less of the recording
   const expected = Math.min(mediaSeconds, Math.max(0, last.time - last.calibratedAt));
   if (last.mediaSeconds < MIN_ANALYSED * expected || last.mediaSeconds === 0) throw new Error(`playback stalled on ${camId} after ${last.mediaSeconds.toFixed(0)} of ${expected.toFixed(0)} s`);
-  if (last.detector !== DETECTOR) throw new Error(`Lens used the ${last.detector ?? "unknown"} detector on ${camId}, not ${DETECTOR}`);
+  if (last.detector !== DETECTOR) throw new Error(`Lens used the ${last.detector ?? "unknown"} detector on ${camId}, not ${DETECTOR}${last.detectorNote ? ` (${last.detectorNote})` : ""}`);
   const calibration: Calibration = last.calibration === "auto" ? "auto" : "registry";
   return { mediaSeconds: last.mediaSeconds, tracks: last.tracks, speeds: last.speeds, towards: last.towards, away: last.away, detector: DETECTOR, calibration, preset: last.preset ?? null };
 }
