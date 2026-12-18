@@ -24,7 +24,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-    document.title = lang === "zh" ? "traffic-watch · 加州高速实时车速" : "traffic-watch · live freeway speeds";
+    document.title = lang === "zh" ? "Traffic Watch · 加州高速实时车速" : "Traffic Watch · live freeway speeds";
   }, [lang]);
   useEffect(() => {
     const on = () => { setRoute(parseRoute()); window.scrollTo(0, 0); };
@@ -63,7 +63,7 @@ export default function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#/">traffic-watch</a>
+        <a className="brand" href="#/">Traffic Watch</a>
         <nav className="nav">
           <a href="#/" className={route.page !== "methods" ? "on" : ""}>{t.home}</a>
           <a href="#/methods" className={route.page === "methods" ? "on" : ""}>{t.methods}</a>

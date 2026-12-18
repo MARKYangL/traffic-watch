@@ -40,6 +40,14 @@ try {
   check(/\d/.test(await page.locator(".tiles dd").first().textContent()), "card shows a median speed");
   check(/4 of \d+ measured windows/.test(await page.locator(".cam").textContent()), "card states the share of automatically calibrated windows");
   check((await page.locator('footer a[href="https://markyangl.github.io/traffic-insights/"]').textContent()) === "Weekly report ↗", "footer links to the weekly report");
+  check((await page.title()) === "Traffic Watch · live freeway speeds" && (await page.locator(".brand").textContent()) === "Traffic Watch", `title and header name the project as the owner's other sites do (${await page.title()})`);
+  {
+    const meta = (sel) => page.locator(sel).getAttribute("content", { timeout: 1000 }).catch(() => null);
+    const image = await meta('meta[property="og:image"]');
+    const served = await page.request.get(ROOT + "og.png");
+    check(image === "https://markyangl.github.io/traffic-watch/og.png" && served.ok() && served.headers()["content-type"] === "image/png" && (await meta('meta[property="og:title"]')) === "Traffic Watch · live freeway speeds" && (await meta('meta[name="twitter:card"]')) === "summary_large_image",
+      `a shared link has a preview: title, description and a picture the site serves (${image}, ${served.status()})`);
+  }
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/home.png`, fullPage: true });
   await page.click("text=Trends");
   await page.waitForSelector("path.series");
