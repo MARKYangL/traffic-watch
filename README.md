@@ -12,7 +12,7 @@ To ask questions about the data in plain English or Chinese, see [Traffic Ask](h
 
 A weekly summary of each camera (typical speed, weekdays against the weekend, busiest hours, week over week) is computed in Python by [Traffic Insights](https://markyangl.github.io/traffic-insights/) ([source](https://github.com/MARKYangL/traffic-insights)); the dashboard footer links to it.
 
-The dashboard has a card per camera (latest status, 7-day median speed, share over the limit, estimated vehicles per hour). Each camera has its own page with an hourly speed trend (median and the 10th–90th percentile band), a weekday × hour heatmap and availability. A Methods page sets out the limits. It is bilingual (English and Chinese).
+The dashboard has a card per camera (latest status, 7-day median speed, share over the limit, estimated vehicles per hour). Each camera has its own page with an hourly speed trend (median and the 10th–90th percentile band), a weekday × hour heatmap and availability. A Methods page sets out the limits. It is bilingual (English and Chinese), follows the device's light or dark theme, and keeps every piece of text at WCAG AA contrast in both.
 
 Started with one calibrated camera (I-105 at Sepulveda Blvd, Los Angeles); more are added as they are calibrated in daylight.
 
@@ -46,7 +46,7 @@ Live streams from the California Department of Transportation's [Commercial Whol
 | Path | Role |
 |---|---|
 | `collector/` | Records streams, drives Lens in Chrome, writes day files and a summary (TypeScript, vitest) |
-| `web/` | Dashboard (React, Vite, hand-drawn SVG charts); `npm run e2e -w web` checks the built site against fixture data |
+| `web/` | Dashboard (React, Vite, hand-drawn SVG charts); `npm run e2e -w web` checks the built site against fixture data, including the contrast of every piece of text in both themes |
 | `.github/workflows/collect.yml` | Hourly at :17, started by an external scheduler (see below): record, analyse, commit to `data`, republish |
 | `.github/workflows/deploy.yml` | Build the dashboard and publish it to Pages with the data |
 | `data` branch | `data/days/YYYY-MM-DD.json` and `data/summary.json`, appended by the hourly job; `data/presets.json`, the views Lens has calibrated by itself |

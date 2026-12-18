@@ -141,6 +141,7 @@ export function Heatmap({ m, t }: { m: number[][]; t: Strings }) {
 
 export type Avail = { ok: number; moved: number; calibrating: number; error: number; stream: number };
 // order chosen so neighbours stay distinguishable (validated: no adjacent pair below the floors)
+// the labels on them are near-black in both themes: white fails AA on every one of these fills
 const AVAIL: { k: keyof Avail; color: string }[] = [
   { k: "ok", color: "#34C759" },
   { k: "moved", color: "#FFCC00" },
@@ -161,7 +162,7 @@ export function AvailabilityBar({ a, t }: { a: Avail; t: Strings }) {
         {parts.map((p) => {
           const share = a[p.k] / total;
           return (
-            <div key={p.k} className="seg-part" style={{ flexGrow: a[p.k], background: p.color, color: p.k === "moved" ? "#0b0b0b" : "#fff" }}
+            <div key={p.k} className="seg-part" style={{ flexGrow: a[p.k], background: p.color }}
               title={`${label(p.k)}: ${a[p.k]} (${Math.round(share * 100)}%)`}>
               {share >= 0.12 ? `${Math.round(share * 100)}%` : ""}
             </div>

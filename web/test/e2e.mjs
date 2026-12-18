@@ -4,17 +4,19 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { lowContrast } from "./contrast.mjs";
 
 const FIX = new URL("./fixtures/data/", import.meta.url);
 const SHOTS = process.env.SHOTS; // directory for review screenshots (optional)
 const PORT = 4179, ROOT = `http://127.0.0.1:${PORT}/traffic-watch/`;
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore", env: { ...process.env, BASE_PATH: "/traffic-watch/" } });
+// in a process group of its own: npx starts vite as a child, which a plain kill would leave running
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore", detached: true, env: { ...process.env, BASE_PATH: "/traffic-watch/" } });
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failed++; };
 try {
   for (let i = 0; i < 50; i++) { try { await fetch(ROOT); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
   const browser = await chromium.launch();
-  const open = async (path, { empty = false, broken = false } = {}) => {
+  const open = async (path, { empty = false, broken = false, scheme = null } = {}) => {
     const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
@@ -26,6 +28,7 @@ try {
       if (empty || !existsSync(f)) return r.fulfill({ status: 404, body: "" });
       return r.fulfill({ body: readFileSync(f), contentType: "application/json" });
     });
+    if (scheme) await page.emulateMedia({ colorScheme: scheme }); // before the first paint: colours are not caught mid-transition
     await page.goto(ROOT + path);
     return { page, errors };
   };
@@ -73,6 +76,17 @@ try {
   check(/Could not load/.test(await page.locator(".notice").textContent()), "failed fetch: inline error");
   await page.close();
 
+  // every piece of text keeps WCAG AA contrast, in the light and the dark theme
+  for (const scheme of ["light", "dark"]) {
+    for (const [name, path, ready, opts] of [["home", "?lang=en", ".cam"], ["camera page", "?lang=en#/cam/d7-301", ".seg-part"], ["methods", "?lang=zh#/methods", ".methods article"], ["error state", "?lang=en", ".notice", { broken: true }]]) {
+      ({ page } = await open(path, { ...opts, scheme }));
+      await page.waitForSelector(ready);
+      const low = await lowContrast(page);
+      check(low.length === 0, `${name}, ${scheme}: all text has AA contrast${low.length ? ` (${low.length}: ${low.slice(0, 4).join("; ")})` : ""}`);
+      await page.close();
+    }
+  }
+
   // one language across the owner's sites on this domain: a choice saved by any of them (key "lang")
   // wins over the device language, and switching here saves it for the others
   {
@@ -90,6 +104,6 @@ try {
   }
   await browser.close();
 } finally {
-  server.kill();
+  try { process.kill(-server.pid); } catch { server.kill(); }
 }
 process.exit(failed ? 1 : 0);

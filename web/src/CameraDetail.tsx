@@ -31,7 +31,7 @@ export default function CameraDetail({ id, info, summary, base, t, lang, fmtTime
 
   return (
     <section className="detail">
-      <p><a href="#/" className="muted small">← {t.back}</a></p>
+      <p><a href="#/" className="back small">← {t.back}</a></p>
       <h1>{info?.name ?? id}</h1>
       <p className="muted small">{[info?.route, info?.direction, info?.place].filter(Boolean).join(" · ")} · {t.posted(posted)} · <a href={`${LENS}/traffic.html?src=live&cam=${encodeURIComponent(id)}`} target="_blank" rel="noopener">{t.watchLive} ↗</a></p>
 

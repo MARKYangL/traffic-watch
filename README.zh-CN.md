@@ -12,7 +12,7 @@
 
 每个摄像头的每周汇总（典型车速、工作日与周末对比、最繁忙的时段、与上周相比）由 [Traffic Insights](https://markyangl.github.io/traffic-insights/)（[源代码](https://github.com/MARKYangL/traffic-insights)）用 Python 计算；看板页脚有它的链接。
 
-看板上每个摄像头一张卡片（最新状态、7 天车速中位数、超速比例、估计每小时车流量）。每个摄像头有自己的页面：每小时车速趋势（中位数和第 10–90 百分位区间）、按星期和小时的热力图，以及可用率。「方法与局限」页说明了局限。看板是中英双语的。
+看板上每个摄像头一张卡片（最新状态、7 天车速中位数、超速比例、估计每小时车流量）。每个摄像头有自己的页面：每小时车速趋势（中位数和第 10–90 百分位区间）、按星期和小时的热力图，以及可用率。「方法与局限」页说明了局限。看板是中英双语的，跟随设备的浅色或深色主题，两种主题下所有文字的对比度都达到 WCAG AA。
 
 目前有一个已标定的摄像头（洛杉矶 I-105 与 Sepulveda Blvd 交叉口）；其他摄像头在白天完成标定后陆续加入。
 
@@ -46,7 +46,7 @@
 | 路径 | 作用 |
 |---|---|
 | `collector/` | 录制直播、在 Chrome 里驱动 Lens、写入每日文件和汇总（TypeScript，vitest） |
-| `web/` | 看板（React、Vite、手写 SVG 图表）；`npm run e2e -w web` 用测试数据检查构建出的网站 |
+| `web/` | 看板（React、Vite、手写 SVG 图表）；`npm run e2e -w web` 用测试数据检查构建出的网站，包括两种主题下每段文字的对比度 |
 | `.github/workflows/collect.yml` | 每小时第 17 分钟由外部定时服务触发（见下文）：录制、分析、提交到 `data`、重新发布 |
 | `.github/workflows/deploy.yml` | 构建看板，连同数据发布到 Pages |
 | `data` 分支 | `data/days/YYYY-MM-DD.json` 和 `data/summary.json`，由每小时的任务追加；`data/presets.json`，Lens 自己标定过的视角 |
