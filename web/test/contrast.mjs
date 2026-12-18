@@ -1,7 +1,10 @@
-// WCAG AA check for a rendered page: every visible piece of text against the background it is drawn
-// on. Returns the failures (text, colours, ratio, required). Backgrounds are composed from the
-// element's HTML ancestors; text marked aria-hidden (decorative glyphs) is left out.
-export const lowContrast = (page) => page.evaluate(() => {
+// WCAG AA check for a rendered page: every visible piece of text, and every placeholder shown,
+// against the background it is drawn on. Returns the failures (text, colours, ratio, required).
+// Backgrounds are composed from the element's HTML ancestors. Left out, as the guideline leaves
+// them out: text marked aria-hidden (decorative glyphs) and disabled controls.
+export const lowContrast = (page) => page.evaluate(async () => {
+  // colours in the middle of a transition (a button just enabled, a theme just applied) are not the page's colours
+  await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {})));
   const parse = (c) => {
     const n = (c.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number);
     if (c.startsWith("color(srgb")) return [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1];
@@ -21,18 +24,12 @@ export const lowContrast = (page) => page.evaluate(() => {
     for (const l of layers.reverse()) base = base.map((v, i) => l[i] * l[3] + v * (1 - l[3]));
     return base;
   };
-  const failures = [], seen = new Set();
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = node.textContent.trim(), el = node.parentElement;
-    if (!text || !el || seen.has(el) || el.closest("[aria-hidden=true], script, style, title")) continue;
-    seen.add(el);
-    if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-    const box = el.getBoundingClientRect();
-    if (!box.width || !box.height) continue;
-    const cs = getComputedStyle(el), svg = el instanceof SVGElement;
-    const fg = parse(svg ? cs.fill : cs.color);
-    if (!fg) continue;
+  const failures = [];
+  const measure = (el, text, cs, colour) => {
+    if (el.closest("[aria-hidden=true], :disabled, [aria-disabled=true], script, style, title")) return;
+    if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return;
+    const box = el.getBoundingClientRect(), fg = parse(colour);
+    if (!box.width || !box.height || !fg) return;
     let alpha = fg[3];
     for (let e = el; e; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);
     const bg = background(el), ink = fg.slice(0, 3).map((v, i) => v * alpha + bg[i] * (1 - alpha));
@@ -40,6 +37,17 @@ export const lowContrast = (page) => page.evaluate(() => {
     const px = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
     const need = px >= 24 || (bold && px >= 18.66) ? 3 : 4.5;
     if (ratio < need) failures.push(`"${text.slice(0, 30)}" ${hex(ink)} on ${hex(bg)} ${ratio.toFixed(2)} < ${need}`);
+  };
+  const seen = new Set(), walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent.trim(), el = node.parentElement;
+    if (!text || !el || seen.has(el)) continue;
+    seen.add(el);
+    const cs = getComputedStyle(el);
+    measure(el, text, cs, el instanceof SVGElement ? cs.fill : cs.color);
+  }
+  for (const el of document.querySelectorAll("input[placeholder], textarea[placeholder]")) {
+    if (!el.value) measure(el, el.placeholder, getComputedStyle(el), getComputedStyle(el, "::placeholder").color);
   }
   return failures;
 });
