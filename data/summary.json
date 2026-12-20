@@ -1,6 +1,6 @@
 {
- "engineVersion": "f2e81185bbcd6e3c93c4d40934a410476f88fb88",
- "updated": "2026-12-20T18:32:00.000Z",
+ "engineVersion": "c0be073709dc5a63d8c937fd690b3e7d3573325a",
+ "updated": "2026-12-20T19:17:00.000Z",
  "days": [
   "2026-12-09",
   "2026-12-10",
@@ -18,31 +18,31 @@
  "cams": {
   "d7-301": {
    "latest": {
-    "t": "2026-12-20T18:32:00.000Z",
+    "t": "2026-12-20T19:17:00.000Z",
     "cam": "d7-301",
     "postedMph": 65,
     "thresholdMph": 75,
     "status": "ok",
     "reason": null,
     "seconds": 180,
-    "tracks": 126,
-    "vehicles": 122,
+    "tracks": 128,
+    "vehicles": 123,
     "speedMph": {
-     "p10": 53.4,
-     "p50": 59,
-     "p90": 63.4,
-     "mean": 58.8
+     "p10": 52.1,
+     "p50": 57.6,
+     "p90": 63.9,
+     "mean": 57.7
     },
     "speeding": 0,
     "towards": 0,
-    "away": 122,
+    "away": 123,
     "flags": [],
     "detector": "nn",
     "calibration": "registry"
    },
    "last7": {
-    "samples": 181,
-    "ok": 132,
+    "samples": 182,
+    "ok": 133,
     "skipped": {
      "stream": 4,
      "moved": 24,
@@ -50,13 +50,13 @@
      "calibrating": 3
     },
     "auto": 0,
-    "vehicles": 11043,
+    "vehicles": 11166,
     "p50Median": 58.9,
-    "speedingShare": 0.009961061305804582
+    "speedingShare": 0.009851334408024359
    },
    "last30": {
-    "samples": 194,
-    "ok": 139,
+    "samples": 195,
+    "ok": 140,
     "skipped": {
      "stream": 7,
      "moved": 27,
@@ -64,9 +64,9 @@
      "calibrating": 3
     },
     "auto": 0,
-    "vehicles": 11477,
+    "vehicles": 11600,
     "p50Median": 58.9,
-    "speedingShare": 0.00958438616363161
+    "speedingShare": 0.009482758620689655
    }
   }
  }
