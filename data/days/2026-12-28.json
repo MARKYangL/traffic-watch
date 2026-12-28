@@ -384,5 +384,28 @@
   "flags": [],
   "detector": "nn",
   "calibration": "registry"
+ },
+ {
+  "t": "2026-12-28T17:17:00.000Z",
+  "cam": "d7-301",
+  "postedMph": 65,
+  "thresholdMph": 75,
+  "status": "ok",
+  "reason": null,
+  "seconds": 180,
+  "tracks": 125,
+  "vehicles": 105,
+  "speedMph": {
+   "p10": 54.4,
+   "p50": 59.8,
+   "p90": 65.3,
+   "mean": 59.7
+  },
+  "speeding": 0,
+  "towards": 0,
+  "away": 105,
+  "flags": [],
+  "detector": "nn",
+  "calibration": "registry"
  }
 ]
