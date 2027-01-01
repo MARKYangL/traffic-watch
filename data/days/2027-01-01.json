@@ -249,5 +249,23 @@
   ],
   "detector": "nn",
   "calibration": "registry"
+ },
+ {
+  "t": "2027-01-01T13:17:00.000Z",
+  "cam": "d7-301",
+  "postedMph": 65,
+  "thresholdMph": 75,
+  "status": "skipped",
+  "reason": "stream",
+  "seconds": 0,
+  "tracks": 0,
+  "vehicles": 0,
+  "speedMph": null,
+  "speeding": 0,
+  "towards": 0,
+  "away": 0,
+  "flags": [],
+  "detector": null,
+  "calibration": null
  }
 ]
