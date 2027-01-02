@@ -1,6 +1,6 @@
 {
  "engineVersion": "8b65aaff3c2a23481b46c920669b342c665c7608",
- "updated": "2027-01-01T23:18:00.000Z",
+ "updated": "2027-01-02T00:17:00.000Z",
  "days": [
   "2026-12-09",
   "2026-12-10",
@@ -25,12 +25,13 @@
   "2026-12-29",
   "2026-12-30",
   "2026-12-31",
-  "2027-01-01"
+  "2027-01-01",
+  "2027-01-02"
  ],
  "cams": {
   "d7-301": {
    "latest": {
-    "t": "2027-01-01T23:18:00.000Z",
+    "t": "2027-01-02T00:17:00.000Z",
     "cam": "d7-301",
     "postedMph": 65,
     "thresholdMph": 75,
@@ -49,23 +50,23 @@
    },
    "last7": {
     "samples": 167,
-    "ok": 115,
+    "ok": 114,
     "skipped": {
-     "stream": 44,
+     "stream": 45,
      "moved": 2,
      "error": 6,
      "calibrating": 0
     },
     "auto": 7,
-    "vehicles": 8539,
+    "vehicles": 8461,
     "p50Median": 59.2,
-    "speedingShare": 0.007612132568216419
+    "speedingShare": 0.0074459283772603715
    },
    "last30": {
-    "samples": 486,
+    "samples": 487,
     "ok": 375,
     "skipped": {
-     "stream": 54,
+     "stream": 55,
      "moved": 29,
      "error": 25,
      "calibrating": 3
